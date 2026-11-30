@@ -6,7 +6,7 @@
 <main class="section yana-change-page">
   <p><a href="/portal/hilfestellen" class="back-link">Zurück zu den Hilfestellen</a></p>
   <h1>Änderungsanträge prüfen</h1>
-  <p>Hier entscheidet das YANA-Team über eingereichte Änderungen an bereits veröffentlichten Hilfestellen.</p>
+  <p>Hier entscheidet das YANA-Team über eingereichte Änderungen an bereits veröffentlichten Hilfestellen, einschließlich Anschrift und Koordinaten. Bei einer Standortänderung wird die öffentliche Standortfreigabe automatisch zurückgesetzt.</p>
 
   {% if not changes %}
     <p class="yana-change-info">Es liegen derzeit keine offenen Änderungsanträge vor.</p>
@@ -18,9 +18,9 @@
       <p class="yana-change-meta">Antrag #{{ change.change_id }} · Hilfestelle #{{ change.facility_id }} · eingereicht von {{ change.author_email }}</p>
       <div class="yana-change-table-wrap">
         <table class="yana-change-table">
-          <thead><tr><th>Feld</th><th>Bisher öffentlich</th><th>Beantragt</th></tr></thead>
+          <thead><tr><th>Feld</th><th>Bisher gespeichert</th><th>Beantragt</th></tr></thead>
           <tbody>
-          {% set labels = {'name': 'Name', 'phone': 'Telefon', 'email': 'E-Mail', 'opening_hours': 'Öffnungszeiten'} %}
+          {% set labels = {'name': 'Name', 'phone': 'Telefon', 'email': 'E-Mail', 'opening_hours': 'Öffnungszeiten', 'address': 'Anschrift (intern)', 'latitude': 'Breitengrad (intern)', 'longitude': 'Längengrad (intern)'} %}
           {% for field in fields %}
             {% if change.base_data.get(field) != change.proposed_data.get(field) %}
               <tr>

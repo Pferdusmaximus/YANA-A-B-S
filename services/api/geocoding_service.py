@@ -59,18 +59,19 @@ def _serializer():
     return URLSafeTimedSerializer(secret, salt="yana-geocoding-v1")
 
 
-def issue_confirmation(fields, facility_type, account_id, lat, lon):
+def issue_confirmation(fields, facility_type, account_id, lat, lon, scope=None):
     data = {
         "fields": {k: fields[k] for k in ("street", "housenumber", "postcode", "city")},
         "facility_type": facility_type.strip(),
         "account_id": int(account_id),
         "lat": str(lat),
         "lon": str(lon),
+        "scope": scope,
     }
     return _serializer().dumps(data)
 
 
-def verify_confirmation(token, fields, facility_type, account_id):
+def verify_confirmation(token, fields, facility_type, account_id, scope=None):
     if not token:
         return None, None
     if len(token) > 5000:
@@ -83,7 +84,8 @@ def verify_confirmation(token, fields, facility_type, account_id):
     expected = {k: fields[k] for k in ("street", "housenumber", "postcode", "city")}
     if (data.get("fields") != expected
             or data.get("facility_type") != facility_type.strip()
-            or data.get("account_id") != int(account_id)):
+            or data.get("account_id") != int(account_id)
+            or data.get("scope") != scope):
         raise ValueError("Adresse oder Einrichtungsart wurde geändert. Bitte Standort erneut prüfen.")
 
     try:

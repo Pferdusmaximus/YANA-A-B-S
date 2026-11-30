@@ -1,7 +1,7 @@
 """YANA: Änderungsvorschläge für bereits veröffentlichte Hilfestellen.
 
 Bestehende öffentliche Daten bleiben bis zur Admin-Freigabe unangetastet.
-Nur die bereits unterstützten Felder name/phone/email/opening_hours.
+Die Standortaenderungen durchlaufen denselben Admin-Freigabeprozess.
 """
 
 import re
@@ -16,16 +16,33 @@ from psycopg.types.json import Jsonb
 from database import get_connection
 from portal import check_csrf, csrf_token
 from portal_access import require_account, require_admin
+from portal_address_fields import (address_to_fields, resolve_edited_location,
+    serializable_location)
+from portal_facilities_create import type_allows_external_geocoding
+from decimal import Decimal, InvalidOperation
 
 BASE_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 router = APIRouter(prefix="/portal", include_in_schema=False)
 
-FIELDS = ("name", "phone", "email", "opening_hours")
+FIELDS = ("name", "phone", "email", "opening_hours", "address", "latitude", "longitude")
 
 
 def current_data(row):
-    return {key: row[key] for key in FIELDS}
+    data = {key: row[key] for key in ("name", "phone", "email", "opening_hours")}
+    data.update(serializable_location(row))
+    return data
+
+
+def proposal_with_location(proposal, baseline):
+    # Alte laufende Antraege enthielten nur vier Felder. Sie bleiben kompatibel.
+    return {**baseline, **proposal["proposed_data"]} if proposal else baseline
+
+
+def baseline_still_matches(proposal, baseline):
+    # Fuer alte Antraege ausschliesslich die damals bekannten Felder pruefen.
+    return all(baseline.get(key) == value for key, value in proposal["base_data"].items())
+
 
 
 def validated_data(name, phone, email, opening_hours):
@@ -56,7 +73,8 @@ def accessible_facility(cur, account, facility_id, lock=False):
     # Wichtig: Partnerzuordnung Teil derselben SQL-Abfrage, nicht nur HTML-Filter.
     sql = """
         SELECT h.facility_id, h.name, h.phone, h.email,
-               h.opening_hours, h.publication_status
+               h.opening_hours, h.publication_status, h.facility_type,
+               h.address, h.latitude, h.longitude
         FROM public.hilfestelle AS h
         WHERE h.facility_id = %s
           AND (%s = 'admin' OR EXISTS (
@@ -99,19 +117,18 @@ def audit(cur, facility_id, account_id, event_type, before, after):
 
 
 def form_page(request, account, facility, proposal=None,
-              error=None, status_code=200, values=None, last_result=None):
+              error=None, status_code=200, values=None, last_result=None,
+              address_inputs=None):
     editable = proposal is None or proposal["status"] == "draft"
-    # Andere berechtigte Accounts derselben Einrichtung sollen keine
-    # privaten Entwürfe eines anderen Accounts bearbeiten oder lesen.
     owner = proposal is None or (
         proposal["created_by_account_id"] == account["account_id"]
         or account["role"] == "admin"
     )
     if not owner:
         editable = False
-    displayed = values or (
-        proposal["proposed_data"] if proposal and owner
-        else current_data(facility)
+    baseline = current_data(facility)
+    displayed = values if values is not None else (
+        proposal_with_location(proposal, baseline) if owner else baseline
     )
     return templates.TemplateResponse(
         request=request,
@@ -122,6 +139,7 @@ def form_page(request, account, facility, proposal=None,
             "proposal": proposal if owner else None,
             "another_editor": not owner,
             "values": displayed,
+            "address_inputs": address_inputs if address_inputs is not None else address_to_fields(displayed.get("address")),
             "editable": editable,
             "last_result": last_result,
             "error": error,
@@ -167,6 +185,11 @@ def save_change(
     phone: str = Form(""),
     email: str = Form(""),
     opening_hours: str = Form(""),
+    street: str = Form(""),
+    housenumber: str = Form(""),
+    postcode: str = Form(""),
+    city: str = Form(""),
+    geocode_token: str = Form(""),
     mode: str = Form(...),
     submitted_csrf: str = Form(..., alias="csrf_token"),
 ):
@@ -174,42 +197,49 @@ def save_change(
     check_csrf(request, submitted_csrf)
     if mode not in ("save", "submit"):
         raise HTTPException(status_code=422, detail="Unbekannte Formularaktion")
-    try:
-        proposed = validated_data(name, phone, email, opening_hours)
-    except ValueError as exc:
-        # Formular mit eigenen Eingaben erneut anzeigen (kein Datenbank-Write).
-        with get_connection() as conn:
-            with conn.cursor(row_factory=dict_row) as cur:
-                facility = accessible_facility(cur, account, facility_id)
-                existing = active_change(cur, facility_id)
-        if facility["publication_status"] != "published":
-            raise HTTPException(status_code=409, detail="Nicht mehr veröffentlicht")
-        if existing and existing["status"] == "pending_review":
-            raise HTTPException(status_code=409, detail="Bereits in Prüfung")
-        if existing and existing["created_by_account_id"] != account["account_id"] and account["role"] != "admin":
-            raise HTTPException(status_code=409, detail="Ein anderer Berechtigter bearbeitet diesen Entwurf")
-        return form_page(
-            request, account, facility, existing, str(exc), 422,
-            {"name": name, "phone": phone, "email": email, "opening_hours": opening_hours},
-        )
+    inputs = dict(street=street, housenumber=housenumber, postcode=postcode, city=city)
 
     with get_connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             facility = accessible_facility(cur, account, facility_id, lock=True)
             if facility["publication_status"] != "published":
-                raise HTTPException(status_code=409, detail="Nicht mehr veröffentlicht")
+                raise HTTPException(status_code=409, detail="Nicht mehr veroeffentlicht")
             proposal = active_change(cur, facility_id, lock=True)
             baseline = current_data(facility)
             if proposal is not None:
                 if proposal["status"] != "draft":
-                    raise HTTPException(status_code=409, detail="Änderung ist bereits in Prüfung")
+                    raise HTTPException(status_code=409, detail="Aenderung ist bereits in Pruefung")
                 if proposal["created_by_account_id"] != account["account_id"] and account["role"] != "admin":
                     raise HTTPException(status_code=409, detail="Entwurf eines anderen Bearbeiters")
-                if proposal["base_data"] != baseline:
-                    raise HTTPException(status_code=409, detail="Öffentliche Daten haben sich geändert. Entwurf verwerfen und neu beginnen.")
-            if proposed == baseline and mode == "submit":
-                raise HTTPException(status_code=422, detail="Keine Änderungen gegenüber den veröffentlichten Daten")
+                if not baseline_still_matches(proposal, baseline):
+                    raise HTTPException(status_code=409, detail="Veroeffentlichte Daten wurden geaendert. Entwurf verwerfen und neu beginnen.")
 
+            previous = proposal_with_location(proposal, baseline)
+            raw_values = dict(name=name, phone=phone, email=email, opening_hours=opening_hours)
+            try:
+                proposed = validated_data(name, phone, email, opening_hours)
+                loc = resolve_edited_location(
+                    **inputs, geocode_token=geocode_token,
+                    facility_type=facility["facility_type"],
+                    account_id=account["account_id"], facility_id=facility_id,
+                    previous_address=previous.get("address"),
+                    previous_latitude=previous.get("latitude"),
+                    previous_longitude=previous.get("longitude"),
+                    type_allowed=type_allows_external_geocoding(facility["facility_type"]),
+                )
+                proposed.update(serializable_location(loc))
+            except ValueError as exc:
+                return form_page(
+                    request, account, facility, proposal, str(exc), 422,
+                    values={**previous, **raw_values}, address_inputs=inputs,
+                )
+
+            if proposed == baseline and mode == "submit":
+                return form_page(
+                    request, account, facility, proposal,
+                    "Keine Aenderungen gegenueber den veroeffentlichten Daten.", 422,
+                    values=proposed, address_inputs=inputs,
+                )
             status = "pending_review" if mode == "submit" else "draft"
             if proposal is None:
                 cur.execute(
@@ -340,7 +370,7 @@ def review_change(
             cur.execute(
                 """
                 SELECT facility_id, name, phone, email, opening_hours,
-                       publication_status
+                       publication_status, facility_type, address, latitude, longitude
                 FROM public.hilfestelle
                 WHERE facility_id = %s
                 FOR UPDATE
@@ -369,25 +399,49 @@ def review_change(
                 if facility["publication_status"] != "published":
                     raise HTTPException(status_code=409, detail="Hilfestelle nicht mehr veröffentlicht")
                 baseline = current_data(facility)
-                if baseline != proposal["base_data"]:
+                if not baseline_still_matches(proposal, baseline):
                     raise HTTPException(status_code=409, detail="Veröffentlichte Daten wurden zwischenzeitlich geändert")
-                proposed = proposal["proposed_data"]
-                # Auch beim Freigeben nochmals serverseitig kontrollieren.
+                proposed = proposal_with_location(proposal, baseline)
+                # Name und Kontaktdaten nochmals validieren.
                 try:
                     checked = validated_data(
                         proposed["name"], proposed.get("phone") or "",
                         proposed.get("email") or "", proposed.get("opening_hours") or "",
                     )
-                except (ValueError, KeyError, TypeError) as exc:
-                    raise HTTPException(status_code=422, detail="Ungültige Antragsdaten") from exc
+                    new_address = proposed.get("address")
+                    if new_address is not None and (not isinstance(new_address, str) or len(new_address) > 255):
+                        raise ValueError("Anschrift ungueltig")
+                    lat, lon = proposed.get("latitude"), proposed.get("longitude")
+                    if (lat is None) != (lon is None):
+                        raise ValueError("Unvollstaendige Koordinaten")
+                    if lat is not None:
+                        lat, lon = Decimal(str(lat)), Decimal(str(lon))
+                        if not lat.is_finite() or not lon.is_finite() or not (-90 <= lat <= 90) or not (-180 <= lon <= 180):
+                            raise ValueError("Koordinaten ungueltig")
+                    checked.update(serializable_location(
+                        {"address": new_address, "latitude": lat, "longitude": lon}
+                    ))
+                    location_changed = any(
+                        checked[key] != baseline[key]
+                        for key in ("address", "latitude", "longitude")
+                    )
+                    # Die Zulassung kann sich seit dem Antrag geaendert haben.
+                    if location_changed and lat is not None and not type_allows_external_geocoding(facility["facility_type"]):
+                        raise ValueError("Dieser Einrichtungstyp ist nicht fuer geocodierte Standorte freigegeben")
+                except (ValueError, KeyError, TypeError, InvalidOperation) as exc:
+                    raise HTTPException(status_code=422, detail="Ungueltige Antragsdaten") from exc
                 cur.execute(
                     """
                     UPDATE public.hilfestelle
-                    SET name = %s, phone = %s, email = %s, opening_hours = %s
+                    SET name = %s, phone = %s, email = %s, opening_hours = %s,
+                        address = %s, latitude = %s, longitude = %s,
+                        is_location_public = CASE WHEN %s THEN FALSE ELSE is_location_public END
                     WHERE facility_id = %s AND publication_status = 'published'
                     """,
                     (checked["name"], checked["phone"], checked["email"],
-                     checked["opening_hours"], facility_id),
+                     checked["opening_hours"], checked["address"],
+                     checked["latitude"], checked["longitude"], location_changed,
+                     facility_id),
                 )
                 event = "change_approved"
                 after = {"change_id": change_id, **checked}

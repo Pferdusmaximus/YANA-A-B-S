@@ -1,70 +1,133 @@
 {% extends "base.html" %}
-
 {% block title %}YANA – Änderungsvorschlag{% endblock %}
-
 {% block content %}
 <main class="section yana-change-page">
-  <p><a href="/portal/hilfestellen" class="back-link">Zurück zu den Hilfestellen</a></p>
-  <h1>Änderungsvorschlag</h1>
-  <p><strong>{{ facility.name }}</strong> · veröffentlichter Eintrag</p>
-  <p>Die bisher veröffentlichten Daten bleiben unverändert, bis das YANA-Team den Antrag freigibt.</p>
+    <a href="/portal/hilfestellen" class="back-link">Zurück zu den Hilfestellen</a>
+    <h1>Änderungsvorschlag</h1>
+    <p><strong>{{ facility.name }}</strong> · veröffentlichter Eintrag</p>
+    <p>Die bisherigen öffentlichen Daten bleiben unverändert, bis das YANA-Team den Antrag freigibt. Eine geänderte Anschrift wird nicht automatisch öffentlich freigegeben.</p>
 
-  {% if request.query_params.get('saved') == '1' %}
-    <p class="yana-change-success" role="status">Dein Änderungsentwurf wurde gespeichert.</p>
-  {% endif %}
-  {% if request.query_params.get('submitted') == '1' %}
-    <p class="yana-change-success" role="status">Änderungen wurden zur Prüfung eingereicht.</p>
-  {% endif %}
-  {% if error %}
-    <p class="yana-change-error" role="alert">{{ error }}</p>
-  {% endif %}
-
-  {% if last_result and not proposal %}
-    {% if last_result.status == 'rejected' %}
-      <p class="yana-change-info">Der letzte Änderungsvorschlag wurde zurückgewiesen.
-      {% if last_result.review_note %}Begründung: {{ last_result.review_note }}{% endif %}</p>
-    {% elif last_result.status == 'approved' %}
-      <p class="yana-change-success">Der letzte Änderungsvorschlag wurde freigegeben.</p>
+    {% if request.query_params.get('saved') == '1' %}
+        <p class="yana-change-success" role="status">Dein Änderungsentwurf wurde gespeichert.</p>
     {% endif %}
-  {% endif %}
+    {% if request.query_params.get('submitted') == '1' %}
+        <p class="yana-change-success" role="status">Änderungen wurden zur Prüfung eingereicht.</p>
+    {% endif %}
+    {% if error %}<p class="yana-change-error" role="alert">{{ error }}</p>{% endif %}
+    {% if last_result and not proposal %}
+        {% if last_result.status == 'rejected' %}
+            <p class="yana-change-info">Der letzte Änderungsvorschlag wurde zurückgewiesen.
+            {% if last_result.review_note %}Begründung: {{ last_result.review_note }}{% endif %}</p>
+        {% elif last_result.status == 'approved' %}
+            <p class="yana-change-success">Der letzte Änderungsvorschlag wurde freigegeben.</p>
+        {% endif %}
+    {% endif %}
+    {% if another_editor %}
+        <p class="yana-change-info">Für diese Einrichtung bearbeitet bereits ein anderer berechtigter Benutzer einen Änderungsvorschlag.</p>
+    {% elif proposal and proposal.status == 'pending_review' %}
+        <p class="yana-change-info">Der Antrag wird geprüft. Änderungen sind erst danach wieder möglich.</p>
+    {% endif %}
 
-  {% if another_editor %}
-    <p class="yana-change-info">Für diese Einrichtung bearbeitet bereits ein anderer berechtigter Benutzer einen Änderungsvorschlag.</p>
-  {% elif proposal and proposal.status == 'pending_review' %}
-    <p class="yana-change-info">Dieser Antrag befindet sich in Prüfung. Weitere Änderungen sind erst nach der Entscheidung des YANA-Teams möglich.</p>
-  {% endif %}
+    {% if not another_editor %}
+        <form id="change-facility-form" method="post"
+              action="/portal/hilfestellen/{{ facility.facility_id }}/aenderung"
+              data-geocode-url="/portal/hilfestellen/{{ facility.facility_id }}/standort-pruefen"
+              class="yana-change-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="geocode_token" id="geocode_token" value="">
+            <input type="hidden" name="facility_type" id="facility_type" value="{{ facility.facility_type }}">
 
-  {% if not another_editor %}
-    <form method="post" action="/portal/hilfestellen/{{ facility.facility_id }}/aenderung" class="yana-change-form">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <label for="change-name">Name der Hilfestelle</label>
-      <input id="change-name" name="name" required maxlength="100" value="{{ values.name or '' }}" {% if not editable %}disabled{% endif %}>
+            <label for="change-name">Name der Hilfestelle</label>
+            <input id="change-name" name="name" required maxlength="100" value="{{ values.name or '' }}" {% if not editable %}disabled{% endif %}>
+            <label for="change-phone">Telefonnummer</label>
+            <input id="change-phone" name="phone" maxlength="30" value="{{ values.phone or '' }}" {% if not editable %}disabled{% endif %}>
+            <label for="change-email">E-Mail-Adresse</label>
+            <input id="change-email" name="email" maxlength="150" type="email" value="{{ values.email or '' }}" {% if not editable %}disabled{% endif %}>
+            <label for="change-opening">Öffnungszeiten</label>
+            <textarea id="change-opening" name="opening_hours" maxlength="200" rows="3" {% if not editable %}disabled{% endif %}>{{ values.opening_hours or '' }}</textarea>
 
-      <label for="change-phone">Telefonnummer</label>
-      <input id="change-phone" name="phone" maxlength="30" value="{{ values.phone or '' }}" {% if not editable %}disabled{% endif %}>
+            <section class="yana-address-section" aria-labelledby="change-address-heading">
+                <div class="yana-address-section-heading">
+                    <h2 id="change-address-heading">Anschrift und Standort</h2>
+                    <p>Der beantragte Standort wird erst nach der Administratorfreigabe übernommen. Bei Standortänderungen erlischt eine vorhandene öffentliche Standortfreigabe.</p>
+                </div>
+                <div class="yana-existing-location">
+                    <strong>Derzeit veröffentlicht:</strong>
+                    <span>{{ facility.address or 'Keine Adresse hinterlegt' }}</span>
+                    <small>
+                        {% if facility.latitude is not none and facility.longitude is not none %}
+                            Koordinaten intern vorhanden
+                        {% else %}
+                            Noch keine Koordinaten hinterlegt
+                        {% endif %}
+                    </small>
+                    {% if proposal and proposal.status == 'draft' %}
+                        <small>Im Änderungsentwurf gespeicherte Anschrift: {{ values.address or 'Keine' }}.</small>
+                    {% endif %}
+                </div>
+                <div class="edit-grid yana-address-street-grid">
+                    <div>
+                        <label for="street">Straße</label>
+                        <input id="street" name="street" maxlength="100" value="{{ address_inputs.street }}" {% if not editable %}disabled{% endif %}>
+                    </div>
+                    <div>
+                        <label for="housenumber">Hausnummer</label>
+                        <input id="housenumber" name="housenumber" maxlength="12" value="{{ address_inputs.housenumber }}" {% if not editable %}disabled{% endif %}>
+                    </div>
+                </div>
+                <div class="edit-grid">
+                    <div>
+                        <label for="postcode">Postleitzahl</label>
+                        <input id="postcode" name="postcode" maxlength="5" pattern="[0-9]{5}" inputmode="numeric" value="{{ address_inputs.postcode }}" {% if not editable %}disabled{% endif %}>
+                    </div>
+                    <div>
+                        <label for="city">Ort</label>
+                        <input id="city" name="city" maxlength="90" value="{{ address_inputs.city }}" {% if not editable %}disabled{% endif %}>
+                    </div>
+                </div>
+                <p class="yana-address-help">Bei einer älteren, nicht aufteilbaren Anschrift können alle vier Felder leer bleiben, um den bisherigen Wert zu erhalten.</p>
+                <label for="country_display">Land</label>
+                <input id="country_display" type="text" value="Deutschland" disabled>
 
-      <label for="change-email">E-Mail-Adresse</label>
-      <input id="change-email" name="email" maxlength="150" type="email" value="{{ values.email or '' }}" {% if not editable %}disabled{% endif %}>
+                {% if editable %}
+                    <div class="yana-geocode-box">
+                        <h3>Automatische Standortermittlung</h3>
+                        <p>Nur öffentliche, nicht vertrauliche Anschriften zugelassener Einrichtungen an Geoapify übertragen.</p>
+                        <label class="yana-check-row" for="non_confidential">
+                            <input type="checkbox" name="non_confidential" id="non_confidential" value="yes">
+                            <span>Ich bestätige, dass dies eine öffentlich bekannte, nicht vertrauliche Anschrift ist.</span>
+                        </label>
+                        <button id="geocode-button" type="button" class="button button-secondary">Standort ermitteln</button>
+                        <div id="geocode-feedback" class="yana-geocode-feedback" role="status" aria-live="polite">
+                            Noch kein neuer Standort geprüft. Bereits gespeicherte Koordinaten im Änderungsentwurf bleiben bei unveränderter Anschrift erhalten.
+                        </div>
+                        <div id="geocode-result" class="yana-geocode-result" hidden>
+                            <strong>Ermittelter Standort</strong>
+                            <p id="geocode-formatted"></p>
+                            <p class="yana-geocode-coordinates" id="geocode-coordinates"></p>
+                            <a id="geocode-map-link" href="#" target="_blank" rel="noopener noreferrer">Standort auf OpenStreetMap prüfen</a>
+                            <p class="yana-geocode-attribution">Geocoding: Geoapify · Kartendaten: © OpenStreetMap-Mitwirkende</p>
+                        </div>
+                    </div>
+                {% endif %}
+            </section>
 
-      <label for="change-opening">Öffnungszeiten</label>
-      <textarea id="change-opening" name="opening_hours" maxlength="200" rows="3" {% if not editable %}disabled{% endif %}>{{ values.opening_hours or '' }}</textarea>
+            {% if editable %}
+                <div class="yana-change-actions">
+                    <button type="submit" name="mode" value="save" class="yana-change-button yana-change-secondary">Als Entwurf speichern</button>
+                    <button type="submit" name="mode" value="submit" class="yana-change-button yana-change-primary">Zur Prüfung einreichen</button>
+                </div>
+            {% endif %}
+        </form>
+    {% endif %}
 
-      {% if editable %}
-        <div class="yana-change-actions">
-          <button type="submit" name="mode" value="save" class="yana-change-button yana-change-secondary">Als Entwurf speichern</button>
-          <button type="submit" name="mode" value="submit" class="yana-change-button yana-change-primary">Zur Prüfung einreichen</button>
-        </div>
-      {% endif %}
-    </form>
-  {% endif %}
-
-  {% if proposal and proposal.status == 'draft' and editable %}
-    <form method="post" action="/portal/hilfestellen/{{ facility.facility_id }}/aenderung/discard" class="yana-change-discard">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit" class="yana-change-text-button">Entwurf verwerfen</button>
-    </form>
-  {% endif %}
-
-  <p class="yana-change-footnote">Aktuell werden Name, Telefon, E-Mail und Öffnungszeiten über diesen Workflow bearbeitet. Für die Testphase bleiben nur fiktive „YANA Test“-Einträge zulässig.</p>
+    {% if proposal and proposal.status == 'draft' and editable %}
+        <form method="post" action="/portal/hilfestellen/{{ facility.facility_id }}/aenderung/discard" class="yana-change-discard">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="yana-change-text-button">Entwurf verwerfen</button>
+        </form>
+    {% endif %}
+    <p class="yana-change-footnote">Während der Testphase bleiben nur fiktive „YANA Test“-Einträge zugelassen. Standortänderungen benötigen eine gesonderte Prüfung.</p>
 </main>
+<script src="/static/js/yana-geocoding.js?v=20261130-edit-v2" defer></script>
 {% endblock %}

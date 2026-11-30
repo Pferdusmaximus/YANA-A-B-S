@@ -1,55 +1,66 @@
-/* YANA: Externe Geocodierung nur nach ausdrücklichem Klick des Administrators. */
+/* YANA: Adresse nur nach bewusstem Klick serverseitig pruefen.
+   Gemeinsame Nutzung fuer Neuanlage, Entwurfsbearbeitung und Aenderungsantrag. */
 (() => {
     "use strict";
-    const form = document.getElementById("new-facility-form");
+    const form = document.getElementById("new-facility-form")
+        || document.getElementById("edit-facility-form")
+        || document.getElementById("change-facility-form");
     if (!form) return;
 
-    const button = document.getElementById("geocode-button");
-    const tokenInput = document.getElementById("geocode_token");
-    const feedback = document.getElementById("geocode-feedback");
-    const result = document.getElementById("geocode-result");
-    const formatted = document.getElementById("geocode-formatted");
-    const coordinates = document.getElementById("geocode-coordinates");
-    const mapLink = document.getElementById("geocode-map-link");
-    const relatedFields = ["facility_type", "street", "housenumber", "postcode", "city", "non_confidential"];
+    const button = form.querySelector("#geocode-button");
+    const tokenInput = form.querySelector("#geocode_token");
+    const feedback = form.querySelector("#geocode-feedback");
+    const result = form.querySelector("#geocode-result");
+    const formatted = form.querySelector("#geocode-formatted");
+    const coordinates = form.querySelector("#geocode-coordinates");
+    const mapLink = form.querySelector("#geocode-map-link");
+    const endpoint = form.dataset.geocodeUrl || "/portal/hilfestellen/neu/standort-pruefen";
+    if (!button || !tokenInput || !feedback || !result || !formatted || !coordinates || !mapLink) return;
 
+    const related = ["facility_type", "street", "housenumber", "postcode", "city", "non_confidential"];
     function resetConfirmation() {
         tokenInput.value = "";
         result.hidden = true;
-        feedback.textContent = "Standort nicht bestätigt. Du kannst die Hilfestelle auch ohne Koordinaten als Entwurf speichern.";
+        feedback.textContent = "Keine aktuelle Standortbestätigung. Bei geänderter Anschrift ohne neue Prüfung werden die bisherigen Koordinaten entfernt.";
         feedback.dataset.state = "neutral";
     }
-
-    for (const id of relatedFields) {
-        const element = document.getElementById(id);
-        element.addEventListener("input", resetConfirmation);
-        element.addEventListener("change", resetConfirmation);
+    for (const id of related) {
+        const field = form.querySelector(`[id="${id}"]`);
+        if (field) {
+            field.addEventListener("input", resetConfirmation);
+            field.addEventListener("change", resetConfirmation);
+        }
     }
 
     button.addEventListener("click", async () => {
         resetConfirmation();
         const required = ["facility_type", "street", "housenumber", "postcode", "city"];
-        for (const field of required) {
-            const input = document.getElementById(field);
-            if (!input.reportValidity() || !input.value.trim()) {
-                input.focus();
+        for (const id of required) {
+            const field = form.querySelector(`[id="${id}"]`);
+            if (!field || !field.value.trim() || !field.reportValidity()) {
+                if (field) field.focus();
+                feedback.dataset.state = "error";
+                feedback.textContent = "Bitte die vollständige Anschrift eintragen.";
                 return;
             }
         }
-        if (!document.getElementById("non_confidential").checked) {
+        const checkbox = form.querySelector("#non_confidential");
+        if (!checkbox || !checkbox.checked) {
             feedback.dataset.state = "error";
-            feedback.textContent = "Bitte zuerst bestätigen, dass es sich um eine öffentliche, nicht vertrauliche Adresse handelt.";
+            feedback.textContent = "Bitte zuerst bestätigen, dass dies eine öffentlich bekannte, nicht vertrauliche Anschrift ist.";
             return;
         }
-
         const data = new FormData(form);
         button.disabled = true;
         feedback.dataset.state = "neutral";
         feedback.textContent = "Adresse wird geprüft …";
         try {
-            const response = await fetch("/portal/hilfestellen/neu/standort-pruefen", {
-                method: "POST", credentials: "same-origin", body: data, cache: "no-store",
-                headers: { "Accept": "application/json" }
+            const response = await fetch(endpoint, {
+                method: "POST",
+                credentials: "same-origin",
+                body: data,
+                cache: "no-store",
+                headers: { "Accept": "application/json" },
             });
             const payload = await response.json();
             if (!response.ok) {

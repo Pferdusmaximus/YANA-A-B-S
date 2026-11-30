@@ -1,127 +1,106 @@
 {% extends "base.html" %}
-
-{% block title %}
-YANA – Hilfestelle bearbeiten
-{% endblock %}
-
+{% block title %}YANA – Hilfestelle bearbeiten{% endblock %}
 {% block content %}
-
 <main class="section portal-edit">
-
-    <a href="/portal/hilfestellen" class="back-link">
-        Zurück zur Hilfestellenübersicht
-    </a>
-
+    <a href="/portal/hilfestellen" class="back-link">Zurück zur Hilfestellenübersicht</a>
     <h1>Hilfestelle bearbeiten</h1>
-
-    <p>
-        Hier kannst du die Angaben der ausgewählten
-        Hilfestelle aktualisieren.
-    </p>
+    <p>Ändere die Angaben des Entwurfs. Die Adresse kann bei öffentlich bekannten Einrichtungen automatisch in Koordinaten umgewandelt werden.</p>
 
     <div class="edit-container">
-
         <h2>{{ facility.name }}</h2>
+        <p class="edit-id">Hilfestellen-ID: {{ facility.facility_id }}</p>
+        {% if saved %}<div class="edit-success" role="status">Die Änderungen wurden gespeichert.</div>{% endif %}
+        {% if error %}<div class="edit-error" role="alert">{{ error }}</div>{% endif %}
 
-        <p class="edit-id">
-            Hilfestellen-ID: {{ facility.facility_id }}
-        </p>
+        <form id="edit-facility-form" class="edit-form" method="post"
+              action="/portal/hilfestellen/{{ facility.facility_id }}/edit"
+              data-geocode-url="/portal/hilfestellen/{{ facility.facility_id }}/standort-pruefen">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="geocode_token" id="geocode_token" value="">
+            <input type="hidden" name="facility_type" id="facility_type" value="{{ facility.facility_type }}">
 
-        {% if saved %}
-        <div class="edit-success" role="status">
-            Die Änderungen wurden erfolgreich gespeichert.
-        </div>
-        {% endif %}
+            <label for="name">Name der Hilfestelle</label>
+            <input type="text" id="name" name="name" value="{{ facility.name }}" maxlength="100" required>
 
-        {% if error %}
-        <div class="edit-error" role="alert">
-            {{ error }}
-        </div>
-        {% endif %}
+            <label for="phone">Telefonnummer</label>
+            <input type="tel" id="phone" name="phone" value="{{ facility.phone or '' }}" maxlength="30">
 
-        <form
-            method="post"
-            action="/portal/hilfestellen/{{ facility.facility_id }}/edit"
-            class="edit-form"
-        >
+            <label for="email">E-Mail-Adresse</label>
+            <input type="email" id="email" name="email" value="{{ facility.email or '' }}" maxlength="150">
 
-            <!-- CSRF-Sicherheit -->
-            <input
-                type="hidden"
-                name="csrf_token"
-                value="{{ csrf_token }}"
-            >
+            <label for="opening_hours">Öffnungszeiten</label>
+            <textarea id="opening_hours" name="opening_hours" maxlength="200" rows="3">{{ facility.opening_hours or '' }}</textarea>
 
-            <label for="name">
-                Name der Hilfestelle
-            </label>
-
-            <input
-                type="text"
-                id="name"
-                name="name"
-                value="{{ facility.name }}"
-                maxlength="100"
-                required
-            >
-
-            <label for="phone">
-                Telefonnummer
-            </label>
-
-            <input
-                type="tel"
-                id="phone"
-                name="phone"
-                value="{{ facility.phone or '' }}"
-                maxlength="30"
-            >
-
-            <label for="email">
-                E-Mail-Adresse
-            </label>
-
-            <input
-                type="email"
-                id="email"
-                name="email"
-                value="{{ facility.email or '' }}"
-                maxlength="150"
-            >
-
-            <label for="opening_hours">
-                Öffnungszeiten
-            </label>
-
-            <textarea
-                id="opening_hours"
-                name="opening_hours"
-                maxlength="200"
-                rows="4"
-            >{{ facility.opening_hours or '' }}</textarea>
+            <section class="yana-address-section" aria-labelledby="address-heading">
+                <div class="yana-address-section-heading">
+                    <h2 id="address-heading">Anschrift und Standort</h2>
+                    <p>Adresse ändern oder den bisherigen Standort unverändert lassen. Eine erneute Ermittlung ist nur für öffentliche, nicht vertrauliche Anschriften möglich.</p>
+                </div>
+                <div class="yana-existing-location">
+                    <strong>Bisher gespeichert:</strong>
+                    <span>{{ facility.address or 'Keine Adresse hinterlegt' }}</span>
+                    <small>
+                        {% if facility.latitude is not none and facility.longitude is not none %}
+                            Koordinaten vorhanden ({{ facility.latitude }}, {{ facility.longitude }})
+                        {% else %}
+                            Keine Koordinaten hinterlegt
+                        {% endif %}
+                    </small>
+                </div>
+                <div class="edit-grid yana-address-street-grid">
+                    <div>
+                        <label for="street">Straße</label>
+                        <input id="street" name="street" type="text" maxlength="100"
+                               autocomplete="address-line1" value="{{ address_inputs.street }}" placeholder="Musterstraße">
+                    </div>
+                    <div>
+                        <label for="housenumber">Hausnummer</label>
+                        <input id="housenumber" name="housenumber" type="text" maxlength="12"
+                               value="{{ address_inputs.housenumber }}" placeholder="12a">
+                    </div>
+                </div>
+                <div class="edit-grid">
+                    <div>
+                        <label for="postcode">Postleitzahl</label>
+                        <input id="postcode" name="postcode" type="text" maxlength="5" pattern="[0-9]{5}"
+                               inputmode="numeric" autocomplete="postal-code" value="{{ address_inputs.postcode }}">
+                    </div>
+                    <div>
+                        <label for="city">Ort</label>
+                        <input id="city" name="city" type="text" maxlength="90"
+                               autocomplete="address-level2" value="{{ address_inputs.city }}">
+                    </div>
+                </div>
+                <p class="yana-address-help">Sind alle vier Felder leer, bleibt eine bereits gespeicherte Anschrift erhalten. Ändert sich die Anschrift ohne neue Standortermittlung, werden alte Koordinaten entfernt.</p>
+                <label for="country_display">Land</label>
+                <input id="country_display" type="text" value="Deutschland" disabled>
+                <div class="yana-geocode-box">
+                    <h3>Automatische Standortermittlung</h3>
+                    <p>Nur für ausdrücklich zugelassene Einrichtungsarten. Vertrauliche Anschriften dürfen nicht an Geoapify übertragen werden.</p>
+                    <label class="yana-check-row" for="non_confidential">
+                        <input type="checkbox" name="non_confidential" id="non_confidential" value="yes">
+                        <span>Ich bestätige, dass diese Anschrift öffentlich bekannt und keine vertrauliche Schutzadresse ist.</span>
+                    </label>
+                    <button id="geocode-button" type="button" class="button button-secondary">Standort ermitteln</button>
+                    <div id="geocode-feedback" class="yana-geocode-feedback" role="status" aria-live="polite">
+                        Noch kein neuer Standort geprüft. Bereits gespeicherte Koordinaten bleiben bei unveränderter Anschrift erhalten.
+                    </div>
+                    <div id="geocode-result" class="yana-geocode-result" hidden>
+                        <strong>Ermittelter Standort</strong>
+                        <p id="geocode-formatted"></p>
+                        <p class="yana-geocode-coordinates" id="geocode-coordinates"></p>
+                        <a id="geocode-map-link" href="#" target="_blank" rel="noopener noreferrer">Standort auf OpenStreetMap prüfen</a>
+                        <p class="yana-geocode-attribution">Geocoding: Geoapify · Kartendaten: © OpenStreetMap-Mitwirkende</p>
+                    </div>
+                </div>
+            </section>
 
             <div class="edit-actions">
-
-                <button
-                    type="submit"
-                    class="login-button"
-                >
-                    Änderungen speichern
-                </button>
-
-                <a
-                    href="/portal/hilfestellen"
-                    class="edit-cancel"
-                >
-                    Abbrechen
-                </a>
-
+                <button type="submit" class="login-button">Änderungen speichern</button>
+                <a href="/portal/hilfestellen" class="edit-cancel">Abbrechen</a>
             </div>
-
         </form>
-
     </div>
-
 </main>
-
+<script src="/static/js/yana-geocoding.js?v=20261130-edit-v2" defer></script>
 {% endblock %}
