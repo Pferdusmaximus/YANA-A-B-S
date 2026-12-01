@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../einstellungen.dart';
 import '../frauenhaus.dart';
 import '../hilfestellen.dart';
 import '../hilfsnummern.dart';
@@ -31,6 +32,8 @@ class HilfeApp extends StatelessWidget {
         '/frauenhaeuser': (_) => const FrauenhausScreen(),
         '/psychische-unterstuetzung': (_) => const PsychischeHilfeScreen(),
         '/rechtliche-hilfe': (_) => const RechtlicheHilfeScreen(),
+        for (final e in Einstellungen.alle)
+          e.$2: (_) => EinstellungFolgtScreen(title: e.$1),
       },
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: kPrimary),
