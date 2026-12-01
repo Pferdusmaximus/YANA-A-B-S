@@ -48,7 +48,7 @@ Es gibt **keine automatische E-Mail**, keine Funktion „Passwort vergessen“ z
 
 ## 7. Hinweise für die Schulprojekt-Nutzung
 
-- Nur fiktive Testpartner und Testeinrichtungen verwenden; keine echten, vertraulichen Standorte in die öffentliche Hilfestellen-API stellen.
+- Für **neue Partneraccounts** weiterhin nur Testkonten verwenden, bis reale Berechtigungen geprüft sind. Die Hilfestellen-API enthält seit 01.12.2026 bereits 223 echte Angebote; keine vertraulichen Standort- oder Kontaktinformationen ungeprüft verändern.
 - Startpasswörter nur an berechtigte Empfänger weitergeben. Bei Verlust kann der Admin ein **neues** Startpasswort erstellen.
 - Account erstellen, deaktivieren, reaktivieren und zurücksetzen darf nur ein Administrator. Partner können ausschließlich ihr eigenes Passwort ändern.
 - Die Funktionen sind technisch getestet, ersetzen aber keine unabhängige Sicherheits- und Datenschutzprüfung für den Realbetrieb.

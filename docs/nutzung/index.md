@@ -1,6 +1,6 @@
 # Nutzungshandbuch – Entwicklungsstand
 
-**Stand: 24. November 2026.** YANA besitzt inzwischen zwei klar getrennte Nutzungsebenen: die öffentliche Informationswebsite mit Download-Hinweis und ein geschütztes Teamportal für die interne Datenpflege. Die Flutter-App selbst befindet sich weiterhin in Entwicklung; eine veröffentlichte Download-Version oder verlässliche echte Notfallberatung ist nicht bestätigt.
+**Stand: 1. Dezember 2026.** YANA besitzt inzwischen zwei klar getrennte Nutzungsebenen: die öffentliche Informationswebsite mit Download-Hinweis und ein geschütztes Teamportal für die interne Datenpflege. Die Flutter-App selbst befindet sich weiterhin in Entwicklung; eine veröffentlichte Download-Version oder verlässliche echte Notfallberatung ist nicht bestätigt.
 
 ## Öffentliche Website
 
@@ -23,6 +23,10 @@ Die Netzwerk- und Logikschicht ist für drei Datenbereiche implementiert; der Ab
 
 ## Hinweis zu echten Notfällen
 
-Die bestehenden Hilfestellen, Telefonnummern und Standorte sind fiktive Entwicklungsdaten. YANA ersetzt aktuell **keinen** offiziellen Notruf und keine geprüfte Beratungsstelle. Für akute Hilfe sind die offiziellen zuständigen Dienste zu verwenden.
+Seit 01.12.2026 enthält die öffentliche Hilfestellen-API **223 echte Hilfsangebote**. Deren technische Veröffentlichung ist **kein Beleg**, dass sämtliche Kontaktinformationen unabhängig verifiziert und für einen regulären Hilfedienst freigegeben wurden. YANA ersetzt weiterhin **keinen** offiziellen Notruf und keine persönlich bestätigte Beratungsstelle. Für akute Hilfe sind die offiziellen zuständigen Dienste zu verwenden.
 
 Weiterführend: [Standortfreigaben verwalten](standortfreigaben.md), [Adresseingabe und Geoapify](../technik/geocoding.md), [YANA-Design](../technik/designsystem.md).
+
+## Importierter Datenbestand (01.12.2026)
+
+Die Hilfestellen aus vier Excel-Kategorien wurden bereinigt, importiert und technisch veröffentlicht: 153 Frauenhäuser, 37 Psychische Hilfe, 21 Hilfetelefone und 12 Rechtliche Hilfe. Die öffentliche JSON-API liefert nach Abschlussprüfung alle **223** Einträge; bei Frauenhäusern sind Anschrift und Koordinaten im geprüften Endpunkt gesperrt. Details: [Import- und Freigabeprotokoll](../technik/echtdaten-import-veroeffentlichung.md).

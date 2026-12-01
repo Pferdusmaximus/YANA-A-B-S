@@ -1,6 +1,6 @@
 # Verwaltungsportal: Tests und bestätigte Ergebnisse
 
-**Stand: 24. November 2026 · Standortschutz und Geoapify-Integration getestet**
+**Stand: 1. Dezember 2026 · Historische Tests ergänzt um Echtdatenimport, Statusfreigabe und Live-API-Prüfung.**
 
 ## 1. Testumgebung und wichtige Einschränkung
 
@@ -142,3 +142,19 @@ Details: [Partner- und Benutzerverwaltung](teamportal-benutzerverwaltung.md).
 Die Speichertests wurden vom Projektverantwortlichen als **vollständig erfolgreich** bestätigt. Nach dem `ROLLBACK` bleiben keine neuen Test-Hilfestellen dauerhaft bestehen; Sequenzen können dennoch höhere ID-Werte haben. Die gemeinsame Test-/Produktivdatenbank bleibt ein Grund, die Tests künftig auf eine isolierte DB zu verlagern.
 
 **Ausstehend:** Produktive Geoapify-Konfiguration und Browserprüfung, Flutter-Verhalten bei `null`-Koordinaten sowie vollständige End-to-End-Regressionstests aller Website-/Portalabläufe.
+
+## 11. Ergänzung 01.12.2026: Import- und API-Tests mit echten Hilfsangeboten
+
+| Prüfung / Aktion | Bestätigtes Ergebnis |
+|---|---|
+| `test_echtdaten.py` | **9 Prüfungen bestanden**, anschließend Datenbereinigung/Import erfolgreich |
+| Datenbestand / Portalübersicht | **223 Einträge** aus vier Kategorien vorhanden; frühere 100er-Anzeigegrenze beseitigt |
+| Freigabecheck in pgAdmin | Fünf schreibfreie Prüfungen erfolgreich gemeldet |
+| Erstveröffentlichung | 70 Nicht-Schutzangebote `published`, 153 Frauenhäuser `draft` |
+| Standortfreigabe Frauenhäuser | **153 von 153** mit `is_location_public = FALSE` |
+| API vor Frauenhausfreigabe | 70 Einträge, 37 Psychische Hilfe / 21 Hilfetelefon / 12 Rechtliche Hilfe; alle `facility_type` und Standortfelder `null` |
+| Testveröffentlichung | Frauenhaus-ID **44** auf `published`; Live-JSON mit `address`, `latitude`, `longitude = null` |
+| Restliche Sammelveröffentlichung | 152 Frauenhäuser veröffentlicht; insgesamt **223 `published`** |
+| Abschließender API-Check | Nutzerseitig als erfolgreich bestätigt: `/hilfestellen` enthält 223 Einträge |
+
+**Nicht abgedeckt:** Unabhängige Prüfung aller sichtbaren Kontaktangaben, alle übrigen Backend-Router und Templates, vollständiger Sicherheits-/Penetrationstest, Datenqualität und tatsächliche DB-Belegung der Standortspalten. Die SQL-Freigaben durch pgAdmin können an der üblichen Portal-Audit-Logik vorbeigegangen sein. Details: [Import- und Veröffentlichungsprotokoll](echtdaten-import-veroeffentlichung.md).

@@ -156,7 +156,7 @@ def get_notfallnummern():
 Die drei Daten-Endpunkte lesen alle Zeilen aus den jeweiligen Tabellen und geben sie als JSON zurück. Der Kontextmanager schließt die Datenbankverbindung nach Verarbeitung der Anfrage.
 
 !!! warning "Gegenwärtiger Entwicklungsstand"
-    Die Endpunkte sind aktuell **ohne Authentifizierung** aufrufbar. `/health` meldet nur die Erreichbarkeit von FastAPI, **nicht** die Funktionsfähigkeit von PostgreSQL. Die vorhandenen Hilfestellen sind fiktive Testdaten; echte Chat-/Nutzerinnen-Daten dürfen so nicht bereitgestellt werden.
+    Die Endpunkte sind aktuell **ohne Authentifizierung** aufrufbar. `/health` meldet nur die Erreichbarkeit von FastAPI, **nicht** die Funktionsfähigkeit von PostgreSQL. Der ursprüngliche Teststand umfasste fiktive Hilfestellen. **Seit 01.12.2026 sind 223 echte Hilfsangebote in `GET /hilfestellen` veröffentlicht.** Die öffentlichen Standortfelder werden nach separater Freigabe und ausdrücklicher Frauenhaus-Sperre gefiltert; Chat-/Nutzerinnen-Daten dürfen weiterhin nicht öffentlich bereitgestellt werden.
 
 ## 5. Lokaler Funktionstest
 
@@ -227,3 +227,7 @@ sudo journalctl -u yana-api -n 100 --no-pager
 ### Warum nur ein Prozess?
 
 Der Server verfügt über **2 vCores und 4 GB RAM** und betreibt zusätzlich GNOME, PostgreSQL, Nginx und den Backup-Agent. Ein einzelner Uvicorn-Prozess ist für die bisherige Entwicklungs- und Testlast ein ressourcenschonender Ausgangspunkt. Eine spätere Skalierung sollte erst auf Basis von Messwerten erfolgen.
+
+## Nachtrag 01.12.2026: Echtdaten in der bestehenden GET-API
+
+Die Installation des Backends blieb bei der Aufnahme der **223 echten Hilfsangebote** bestehen. Die Datensätze wurden in PostgreSQL importiert, auf `published` gesetzt und im laufenden FastAPI-Endpunkt `/hilfestellen` geprüft. Der gezeigte alte Smoke-Test mit zwei fiktiven Hilfestellen bildet ausschließlich einen **historischen Zwischenstand** ab. Siehe [Echtdatenimport und Freigabe](../technik/echtdaten-import-veroeffentlichung.md).

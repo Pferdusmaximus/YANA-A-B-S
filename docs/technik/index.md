@@ -1,6 +1,6 @@
 # Technische Dokumentation
 
-Diese Seiten dokumentieren den **nachgewiesenen Stand vom 23. November 2026**. Vorhandene Dokumente zur Servereinrichtung und Flutter-Schicht wurden erhalten; die Website, das Teamportal und die Datenpflege sind hinzugekommen. *Geplant* bedeutet ausdrücklich **nicht implementiert**.
+Diese Seiten dokumentieren den **Stand bis zum 1. Dezember 2026**. Die älteren Abschnitte halten frühere Entwicklungsmeilensteine fest; die neue Ergänzung dokumentiert die **223 importierten und veröffentlichten echten Hilfsangebote**. *Geplant* bedeutet ausdrücklich **nicht implementiert**.
 
 ## System, Server und Datenbank
 
@@ -18,6 +18,7 @@ Diese Seiten dokumentieren den **nachgewiesenen Stand vom 23. November 2026**. V
 - [Login, Sessions und CSRF](teamportal-login.md) – PostgreSQL-Authentifizierung, Cookie-Sicherheit und Pflicht-Passwortwechsel.
 - [Partner- und Benutzerverwaltung](teamportal-benutzerverwaltung.md) – Admin erstellt und verwaltet Partner inklusive Startpasswort, Zuordnungen und Account-Lebenszyklus.
 - [Hilfestellenverwaltung](teamportal-hilfestellen.md) – Neuaufnahme, Entwürfe und Veröffentlichung.
+- [Echtdatenimport und Freigabe am 01.12.2026](echtdaten-import-veroeffentlichung.md) – Excel-Import, Datenbereinigung, Tests, Freigaben und API-Ergebnisse.
 - [Änderungsvorschläge und Freigabe](teamportal-aenderungsfreigabe.md) – Änderungen an bereits veröffentlichten Einträgen und Adminprüfung.
 - [Portal-Tests](teamportal-tests.md) – tatsächliche HTTP-Statuscodes und Speichertest.
 - [Portal-Fehlerbehebung](teamportal-troubleshooting.md) – beobachtete Probleme und Korrekturen.
@@ -36,7 +37,7 @@ Diese Seiten dokumentieren den **nachgewiesenen Stand vom 23. November 2026**. V
 
 ## Verlauf und Grundlagen
 
-- [Entwicklungsstand und Änderungsprotokoll](entwicklungsstand.md) – Meilensteine bis 24.11.2026.
+- [Entwicklungsstand und Änderungsprotokoll](entwicklungsstand.md) – Meilensteine bis 01.12.2026.
 - [Server-Fehlerbehebung](troubleshooting.md) – Infrastruktur- und Betriebsprobleme.
 - [Quellen](quellen.md) – Offizielle technische Referenzen.
 
@@ -47,4 +48,10 @@ Für eine Reproduktion mit Testdaten siehe [Installation und Quick Start](../ins
 - **Öffentliche Standortfelder:** [zweistufige Datenschutzfreigabe](standort-datenschutz.md) produktiv geprüft, inklusive Administratorseite `/portal/standorte` und automatischem Widerruf bei Standortänderung.
 - **Website-Oberfläche:** [weiß-lila YANA-Designsystem](designsystem.md) für Landingpage und Teamportal, mit kompakter Partner- und Standorttabelle.
 - **Geocoding:** [Geoapify-Adresseingabe](geocoding.md) mit echter externer Anfrage, signiertem Bestätigungscode und Tests für Entwürfe mit/ohne Koordinaten **in der Testumgebung erfolgreich**. Die produktive Bereitstellung der neuen Adressmaske ist noch nicht bestätigt.
-- **Wiedereinstieg:** [Nächste Schritte nach der Pause](weiterarbeit.md) – ab dem produktiven Geoapify-Deployment fortsetzen.
+- **Historischer Stand (24.11.):** Damals sollte die produktive Geoapify-Übernahme folgen; die Ausführung ist bis zum neuen Checkpoint weiterhin nicht belegt.
+
+## Aktualisierung 01.12.2026
+
+- **Echte Hilfsangebote:** 223 Datensätze in vier Kategorien übernommen, Testeinträge bereinigt, neun Echtdatenprüfungen erfolgreich; 223 `published` in Datenbank und API bestätigt. Siehe [Import- und Veröffentlichungsprotokoll](echtdaten-import-veroeffentlichung.md).
+- **Frauenhäuser:** 153 Einträge mit gesperrtem Standort; Live-API-Test an ID 44 zeigt `address`, `latitude`, `longitude` als `null`.
+- **Nächster Schritt:** [Bestandsanalyse der Standortdaten, Einrichtungstypen und Positivliste](weiterarbeit.md), danach Flutter-Listen-/Kartenfunktion; noch keine Ergebnisse der Analyse vorwegnehmen.

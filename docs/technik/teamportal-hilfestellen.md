@@ -1,12 +1,12 @@
 # Hilfestellenverwaltung: Anlegen, Bearbeiten und Status
 
-**Stand: 24. November 2026 · Neueintrag und Statusfreigabe produktiv; Geoapify-Neuanlage in der Testumgebung geprüft, Produktionsübernahme noch offen**
+**Stand: 1. Dezember 2026 · Zusätzlich 223 importierte und veröffentlichte Hilfsangebote dokumentiert; Geoapify-Neuanlage weiterhin nur in Testumgebung bestätigt.**
 
 ## 1. Funktionen und Zuständigkeiten
 
 | Funktion | `admin` | `partner` |
 |---|---|---|
-| Hilfestellen sehen | Alle (max. 100 alphabetisch) | Nur zugewiesene (max. 100) |
+| Hilfestellen sehen | Alle; ursprüngliche 100er-Ansichtsbegrenzung im Zuge des Imports behoben | Nur zugewiesene; Oberflächengrenzen gesondert prüfen |
 | Neue Hilfestelle anlegen | Ja, nur `YANA Test`-Einträge | Nein |
 | Nicht veröffentlichten Entwurf bearbeiten | Ja | Nur zugewiesenen Entwurf |
 | Zur Prüfung einreichen | Ja | Nur zugewiesenen Entwurf |
@@ -18,7 +18,7 @@ Die Freigabe für neue Einträge ist vom **Änderungsantrag für bereits veröff
 
 ## 2. Neue Hilfestelle anlegen
 
-Die Routen `GET/POST /portal/hilfestellen/neu` liegen in `portal_facilities_create.py`. Im bisherigen Produktivstand werden für die Neuerstellung die Standortdaten noch über den ursprünglichen Formularablauf erfasst. **Die neue, erfolgreich getestete Version von `hilfestellen_neu.html` fragt Straße, Hausnummer, PLZ und Ort statt manuell einzugebender Koordinaten ab.** Ein Klick auf „Standort ermitteln“ startet für ausdrücklich als nicht vertraulich gekennzeichnete Beratungsstellen eine Geoapify-Abfrage. Ein signierter Bestätigungscode bindet den Treffer an die geprüfte Adresse; ohne gültigen Treffer kann die Hilfestelle als Entwurf ohne Koordinaten gespeichert werden. Die neue Eingabe ist **am aktuellen Checkpoint noch nicht als produktiv veröffentlicht bestätigt**. Details: [Geocoding](geocoding.md). Für die aktuelle Testphase muss der Name mit **`YANA Test`** beginnen.
+Die Routen `GET/POST /portal/hilfestellen/neu` liegen in `portal_facilities_create.py`. Im bisherigen Produktivstand werden für die Neuerstellung die Standortdaten noch über den ursprünglichen Formularablauf erfasst. **Die neue, erfolgreich getestete Version von `hilfestellen_neu.html` fragt Straße, Hausnummer, PLZ und Ort statt manuell einzugebender Koordinaten ab.** Ein Klick auf „Standort ermitteln“ startet für ausdrücklich als nicht vertraulich gekennzeichnete Beratungsstellen eine Geoapify-Abfrage. Ein signierter Bestätigungscode bindet den Treffer an die geprüfte Adresse; ohne gültigen Treffer kann die Hilfestelle als Entwurf ohne Koordinaten gespeichert werden. Die neue Eingabe ist **am aktuellen Checkpoint noch nicht als produktiv veröffentlicht bestätigt**. Details: [Geocoding](geocoding.md). Für den hier historisch dokumentierten Formular-Teststand musste der Name mit **`YANA Test`** beginnen. **Der Echtdatenimport vom 01.12.2026 wurde separat durchgeführt und ist kein Beleg dafür, dass diese Formularvalidierung aufgehoben wurde.**
 
 Das Datenbank-`INSERT` nutzt parametrisierte SQL-Werte und `RETURNING facility_id`. Ein `created`-Ereignis wird in `portal_facility_audit` protokolliert. Durch `publication_status DEFAULT 'draft'` erscheint der neue Datensatz nicht automatisch über `/hilfestellen`.
 
@@ -46,7 +46,7 @@ Der separate Router `portal_facilities_status.py` verarbeitet:
 | `.../status/reject` | `pending_review` | `draft` | Admin |
 | `.../status/unpublish` | `published` | `draft` | Admin |
 
-Alle Aktionen benötigen Anmeldung, gültige Rolle, CSRF-Token und eine erlaubte Statusübergangsregel. Statuswechsel werden mit Eventtyp in `portal_facility_audit` protokolliert. Veröffentlichungen bleiben in der Testphase auf `YANA Test`-Datensätze begrenzt.
+Alle Aktionen benötigen Anmeldung, gültige Rolle, CSRF-Token und eine erlaubte Statusübergangsregel. Statuswechsel werden mit Eventtyp in `portal_facility_audit` protokolliert. **Historischer Formular-Workflow:** Dort galten `YANA Test`-Einschränkungen. Der spätere Import realer Angebote erfolgte außerhalb dieses Workflows mit direkten SQL-Statusänderungen und ist getrennt zu dokumentieren.
 
 Die öffentliche API `GET /hilfestellen` wählt ausschließlich `publication_status = 'published'`. Der Status selbst muss nicht im öffentlichen JSON enthalten sein.
 
@@ -60,8 +60,16 @@ Details, SQL-Transaktionen und Grenzen: [Änderungs- und Freigabeprozess](teampo
 
 Die Erstellung wurde durch zehn Funktionstests und einen echten fiktiven Speichertest mit ID-/Audit-/API-Kontrolle geprüft. Der Statusworkflow und die Partner-Zugriffsbeschränkung wurden einschließlich negativer Berechtigungstests erprobt; die Browserbedienung wurde produktiv geprüft. Tests auf dem VPS greifen **auf die gemeinsame produktive Datenbank** zu, daher nur mit fiktiven Testdaten.
 
-Veröffentlichung ist **keine** sichere Freigabe vertraulicher Standortdaten. Bei Status `published` enthält die öffentliche API weiterhin Adressen und Koordinaten; vor einer echten Schutzunterkunft muss eine getrennte Sichtbarkeits-/Datenschutzregel implementiert werden.
+Veröffentlichung ist **keine** Standortfreigabe. Die öffentliche API liefert `address`, `latitude` und `longitude` nur nach separater Einzel- und Typfreigabe, für `Frauenhaus` stets `null`. Eine fachliche Prüfung weiterer sichtbarer Felder bleibt notwendig.
 
 ## 7. Standortfelder und nächste Erweiterung (24.11.2026)
 
 Die Spalten `latitude` und `longitude` sind nach Datenbankmigration **nullable**; ein CHECK-Constraint erlaubt nur ein vollständiges Paar oder beide Werte `NULL`. Das ermöglicht das Speichern eines Entwurfs bei fehlendem Geoapify-Treffer. Die öffentliche Sichtbarkeit hängt **nicht** von der bloßen Speicherung ab, sondern von der [zweistufigen Standortfreigabe](standort-datenschutz.md). Die bestehende Bearbeitungsseite für bereits angelegte Hilfestellen enthält noch **keine neue Adresse-/Geocoding-Funktion**; dies ist der nächste fachliche Schritt **nach** dem Deployment der Neuanlage.
+
+## 8. Echtdatenimport und Veröffentlichung (01.12.2026)
+
+Nach Bereinigung der bisherigen Testdatensätze wurden **223 echte Hilfsangebote** aus vier Excel-Tabellenblättern importiert: 153 Frauenhäuser, 37 Psychische Hilfe, 21 Hilfetelefone und 12 Rechtliche Hilfe. Neun Echtdatenprüfungen bestanden. Zunächst waren alle Einträge `draft`, danach erfolgte die Veröffentlichung von 70 Nicht-Schutzangeboten, einem Test-Frauenhaus (ID 44) und den restlichen 152 Frauenhäusern. **Die abschließende öffentliche API-Abfrage lieferte 223 Einträge.**
+
+Bei der Veröffentlichung per pgAdmin-SQL wurden die Statuswerte **direkt** geändert: Für solche Änderungen ist nicht automatisch ein Portal-Audit-Ereignis nachgewiesen. Die Übersicht war zwischenzeitlich auf 100 Datensätze begrenzt und wurde so angepasst, dass alle Einträge angezeigt wurden. Alle 153 Frauenhäuser behalten `is_location_public = FALSE`.
+
+**Nächster Datenpflege-Schritt:** Die vorhandenen Adressen, Koordinaten, Einrichtungstypen und erlaubten Standorttypen **schreibfrei** analysieren. In der ursprünglichen JSON-Antwort der 70 anderen Angebote war `facility_type` stets `null` und somit keine Standortfreigabe möglich. Die DB-Feldbelegung ist noch nicht ermittelt. [Vollständiges Protokoll und SQL-Kontrollabfragen](echtdaten-import-veroeffentlichung.md).

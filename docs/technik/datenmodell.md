@@ -190,10 +190,18 @@ Die neue Zuordnungstabelle `portal_facility_assignment` erlaubt Partner-Accounts
 
 Die erste automatische ID-Vergabe für die Neuerstellung wurde inzwischen getestet; der frühere Hinweis zur Identity-Sequenz dokumentiert nur die damalige Ausgangssituation. **Für ein erneutes Initialisieren der Datenbank sind ursprüngliches Basisschema und spätere Migrationen getrennt auszuführen.** Einzelheiten unter [Portal-Datenbank](teamportal-datenbank.md) und [Änderungsfreigabe](teamportal-aenderungsfreigabe.md).
 
-> Die **Testdatenbeschränkung `YANA Test`** bleibt aktiv. Die API schützt inzwischen Adresse/Koordinaten separat anhand von `is_location_public` und `portal_public_location_type`; auch bei veröffentlichten Einträgen können jedoch andere Felder sensible Informationen preisgeben. Vor echten Schutzstandorten sind zusätzliche fachliche und technische Regeln notwendig.
+> **Historischer Stand der Formular-Tests:** Die frühere `YANA Test`-Beschränkung betrifft die reguläre Portal-Neuanlage beziehungsweise einzelne Form-Workflows. Am **01.12.2026** wurden unabhängig davon **223 echte Hilfsangebote per Datenimport und SQL-Freigabe** in die produktive Datenbank übernommen. Die API schützt Adresse/Koordinaten separat; andere veröffentlichte Felder bleiben potenziell sensibel. Die technische Veröffentlichung ersetzt keine vollständige Datenschutzprüfung.
 
 ## Ergänzung 24.11.2026: Standortfelder und nullable Koordinaten
 
 Das bisherige Schema für `hilfestelle` wurde um `is_location_public BOOLEAN NOT NULL DEFAULT FALSE` ergänzt. Die Positivlisten-Tabelle `portal_public_location_type` legt erlaubte Einrichtungstypen fest. Der Trigger `trg_yana_reset_location_approval` widerruft bei Änderung von Typ, Adresse oder Koordinaten bestehende Standortfreigaben.
 
 Für die neue Adresseingabe wurden die `NOT NULL`-Constraints von `latitude` und `longitude` entfernt und die CHECK-Bedingung `chk_yana_coordinates_complete` eingeführt: Beide Koordinaten müssen gleichzeitig vorhanden oder beide `NULL` sein. Das verhindert halbfertige Koordinatenpaare; ein Entwurf ohne Geocoding ist erlaubt. Die **Testumgebung** verwendet dieses Schema bereits erfolgreich. Die neue Formularversion ist noch nicht als produktiv übernommen bestätigt. [Standortschutz](standort-datenschutz.md) · [Geoapify](geocoding.md).
+
+## Ergänzung 01.12.2026: Echtdatenbestand und optionale Angaben
+
+Der historische `CREATE TABLE hilfestelle`-Block oben zeigt **das ursprüngliche Schema**, nicht die inzwischen migrierte produktive Struktur. Im aktuellen Import sind optionale Adressfelder und nullable Standortkoordinaten wesentlich. **Die alte DDL mit `address NOT NULL`, `facility_type NOT NULL`, `latitude NOT NULL` und `longitude NOT NULL` darf nicht als aktuelle Pflichtfelddefinition verstanden oder erneut ausgeführt werden.** Die tatsächliche Live-Struktur im Zweifel mit `information_schema.columns`/pgAdmin prüfen.
+
+Der Bestand vom 01.12.2026 umfasst **223 `published`**-Datensätze: Frauenhaus 153, Psychische Hilfe 37, Hilfetelefon 21, Rechtliche Hilfe 12. Die 153 Frauenhäuser besitzen `is_location_public = FALSE`. Im ersten API-Test mit 70 Nicht-Schutzangeboten war der ausgegebene `facility_type` durchgehend `null`; dadurch waren auch Adresse und Koordinaten in der API `null`. Die **Datenbankbelegung** dieser Felder wird erst im nächsten Analyseschritt erhoben.
+
+Der Import erfolgte aus vier Excel-Tabellenblättern; verlinkte URLs wurden aus Hyperlinks gelesen, frühere Testdaten bereinigt und neun Echtdatenprüfungen bestanden. Siehe [Import und Veröffentlichung](echtdaten-import-veroeffentlichung.md).

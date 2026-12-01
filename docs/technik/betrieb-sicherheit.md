@@ -1,6 +1,6 @@
 # Betrieb, Sicherheit und Datenschutz
 
-**Dokumentationsstand: 24. November 2026.** YANA ist ein funktionsfähiger **Entwicklungsprototyp** mit öffentlicher Informationswebsite, Flutter-GET-API und gemeinsamem Verwaltungsportal. Die erfolgreichen Funktionstests sind **keine Freigabe für echte sensible Hilfedaten**.
+**Dokumentationsstand: 1. Dezember 2026.** YANA ist ein **Entwicklungsprototyp** mit Website, öffentlicher JSON-API und Portal. Seit 01.12.2026 sind **223 echte Hilfsangebote technisch öffentlich abrufbar**. Die erfolgreichen Tests sind **keine unabhängige fachliche oder datenschutzrechtliche Freigabe aller veröffentlichten Angaben**.
 
 ## 1. Technischer Betriebsstand
 
@@ -19,7 +19,7 @@
 | Website-Design | Weiß-lila Redesign mit kompakten Partner- und Standorttabellen produktiv bestätigt |
 | Backup-Agent | Registriert; vollständiger Restore-Test weiterhin offen |
 | Login-Rate-Limit | Nginx-Konfiguration aktiv; kontrollierter Lasttest weiterhin offen |
-| Reale Hilfsangebote / geheime Schutzadressen | Nicht für den Realbetrieb freigegeben |
+| Reale Hilfsangebote / geheime Schutzadressen | **223 echte Angebote bereits `published`**; 153 Frauenhäuser mit gesperrten Standorten. Vollständige fachliche Freigabe und Endpunkt-Audit offen |
 
 ## 2. Netzwerk- und Vertrauensgrenzen
 
@@ -55,7 +55,7 @@ Ein Simulations-/Browser- und End-to-End-Test der Rollen und Freigaben wurde dur
 
 ## 4. Zentrales Datenschutzrisiko: öffentliche Standortdaten
 
-Der Endpunkt `/hilfestellen` ist **ohne Portal-Login** erreichbar. Inzwischen schützt er drei sensible Felder über eine **zweistufige Freigabe**: Nur `published`-Hilfestellen erscheinen überhaupt; `address`, `latitude` und `longitude` enthalten nur dann Werte, wenn `is_location_public=TRUE` **und** `facility_type` in der Positivliste steht. Ohne diese Bedingungen liefert die API `null`.
+Der Endpunkt `/hilfestellen` ist **ohne Portal-Login** erreichbar. Inzwischen schützt er drei sensible Felder über eine **zweistufige Freigabe**: Nur `published`-Hilfestellen erscheinen überhaupt; `address`, `latitude` und `longitude` enthalten nur dann Werte, wenn `is_location_public=TRUE`, `facility_type` in der Positivliste steht **und die Kategorie nicht `Frauenhaus` ist**. Ohne diese Bedingungen liefert die API `null`.
 
 Die Positivliste enthält im bestätigten Stand ausschließlich **`Beratungsstelle`**. Schutzunterkünfte sind nicht zugelassen. Die gesonderte Administratorseite `/portal/standorte` steuert die Einzelgenehmigung; bei Änderung von Art, Adresse oder Koordinaten widerruft ein PostgreSQL-Trigger eine bisherige Freigabe. Mit fiktiven Daten wurde sowohl die Freigabe als auch die Rücknahme bis zur API-Antwort geprüft.
 
@@ -66,7 +66,7 @@ Die Positivliste enthält im bestätigten Stand ausschließlich **`Beratungsstel
 3. **Externe Geocoding-Anfragen** nur für öffentliche, nicht vertrauliche Adressen zulassen. Für Schutzunterkünfte keine automatische Übermittlung an Drittanbieter.
 4. Datenschutz-/Aufbewahrungskonzept für Kontakte, Audit, mögliche Chatdaten und Backups; unabhängige Sicherheitstests.
 
-Die neuen Filter sind deshalb **kein Freibrief für echte Schutzunterkunftsdaten**. Siehe [Standortdatenschutz](standort-datenschutz.md) und [Geocoding](geocoding.md).
+Die neuen Filter sind deshalb **keine vollständige Datenschutzfreigabe** der bereits technisch veröffentlichten echten Schutzunterkünfte. Siehe [Standortdatenschutz](standort-datenschutz.md) und [Geocoding](geocoding.md).
 
 ## 5. Entwicklungs- und Testdaten
 
@@ -99,8 +99,14 @@ Der registrierte IONOS/Acronis-Agent ist kein Beleg für einen erfolgreichen Dat
 ## 9. Priorisierte nächste Schritte
 
 - **Account-Audit** und sicherer manueller Übergabeprozess für generierte Startpasswörter; MFA für echte Partner prüfen.
-- Bestehenden Standortfilter auf weitere sensible öffentliche Felder ausweiten und fachliche Freigabe für reale Hilfestellen prüfen.
+- Die bereits veröffentlichten **223** echten Hilfsangebote fachlich prüfen und weitere sensible öffentliche Felder/Endpunkte auditieren; insbesondere Frauenhäuser.
 - Getrennte Testdatenbank und automatisierte Regressionstests mit nichtproduktiven Daten.
 - Monitoring, Log-/Audit-Aufbewahrung, MFA (Admin-Passwort-Reset ist vorhanden) und überprüfte Backup-Wiederherstellung.
 
 Siehe [Änderungsvorschläge](teamportal-aenderungsfreigabe.md), [Portal-Datenbank](teamportal-datenbank.md) und [Weiterarbeit](weiterarbeit.md).
+
+## 10. Nachtrag 01.12.2026: Real veröffentlichte Hilfsangebote
+
+Die bisherige Testdatenphase wurde durch **223 echte veröffentlichte Einträge** ergänzt (153 Frauenhäuser, 70 andere Angebote). Bei allen 153 Frauenhäusern wurde `is_location_public = FALSE` kontrolliert. `main.py` schließt sie auch unabhängig davon ausdrücklich von der Ausgabe der drei Standortfelder aus; API-Test ID 44 bestätigte `null` für Adresse und Koordinaten. Die direkte Ausgabe anderer Kontaktfelder bleibt möglich.
+
+**Risikobewertung:** Die technische Veröffentlichung ist bereits vollzogen; bislang gesichtete Dateien bilden **keine vollständige Sicherheitsprüfung** des Backends. Es sind insbesondere andere Router, `index.html` samt Skripten, Adminexports, Logs und die fachliche Berechtigung zur Veröffentlichung der Kontaktangaben zu prüfen. Direkte SQL-Sammelupdates sind nicht gleichwertig mit dem nachvollziehbaren Portal-Freigabe-Workflow. Weitere Details: [Importbericht](echtdaten-import-veroeffentlichung.md).

@@ -1,6 +1,6 @@
 # Entwicklungsstand und Projektmeilensteine
 
-**Dokumentationsstand: 24. November 2026 · Der bewusst gesetzte Pause-Punkt liegt nach dem bestandenen Geoapify-Speichertest und vor dem noch unbestätigten Produktivdeployment.**
+**Dokumentationsstand: 1. Dezember 2026 · Aktueller Pause-Punkt nach abgeschlossenem Echtdatenimport und Veröffentlichung aller 223 Hilfestellen. Die produktive Übernahme der neuen Geoapify-Erfassungsmaske bleibt getrennt davon unbestätigt.**
 
 ## 1. Zeitlicher Verlauf
 
@@ -21,15 +21,19 @@
 | **24.11.2026** | Öffentlicher Datenschutzfilter für Standorte | Einzel- und Typfreigabe für Adresse/Koordinaten, DB-Trigger, Administratorverwaltung; Test und Produktivprüfung bestanden |
 | **24.11.2026** | Website-Design | Einheitliche weiß-lila Farbpalette, Navigation/Logout, kompakte Partner- und Standorttabellen; produktiv bestätigt |
 | **24.11.2026** | Geoapify-Geocoding | Adresseingabe, echte externe Suche, Bestätigungscode und Speicherung mit/ohne Koordinaten in Testumgebung erfolgreich geprüft; Produktivdeployment noch nicht bestätigt |
+| **01.12.2026** | Echtdatenimport und Bereinigung | Vier Excel-Kategorien, 223 Hilfsangebote; URL-Hyperlinks berücksichtigt, frühere Testeinträge bereinigt, neun Echtdatenprüfungen bestanden |
+| **01.12.2026** | Portal-Datenbestand | Alle 223 Hilfestellen sichtbar; vorherige 100er-Ansichtsbegrenzung behoben |
+| **01.12.2026** | Veröffentlichung und API-Kontrolle | 70 Nicht-Schutzangebote, 1 Frauenhaus als Einzeltest, 152 restliche Frauenhäuser; insgesamt 223 `published`, GET `/hilfestellen` erfolgreich |
+| **01.12.2026** | Schutz der Frauenhäuser | Für 153 Frauenhäuser `is_location_public = FALSE`; API-Test ID 44 zeigt keine Adresse oder Koordinaten |
 
 ## 2. Aktueller Funktionsstatus
 
 | Funktion | Status |
 |---|---|
 | Öffentliche YANA-Website | **Implementiert** |
-| Öffentliche GET-API | **Implementiert**, nur veröffentlichte fiktive Hilfestellen |
+| Öffentliche GET-API | **Implementiert**, 223 veröffentlichte echte Hilfsangebote (Stand 01.12.2026), zusätzliche Standortfilter aktiv |
 | Admin- und Partner-Login / Sessions / Logout / CSRF | **Implementiert und geprüft** |
-| Neue fiktive Hilfestellen anlegen | **Implementiert**, derzeit nur durch Admin |
+| Hilfestellen anlegen | **Portal-Neuanlage implementiert**; ältere `YANA Test`-Beschränkung in Formularen separat vom abgeschlossenen SQL-Echtdatenimport betrachten |
 | Entwürfe bearbeiten und einreichen | **Implementiert** |
 | Neuaufnahmen freigeben / zurückweisen / zurücknehmen | **Implementiert** (Adminentscheidung) |
 | Partner sehen nur zugewiesene Einrichtungen | **Implementiert und im Browser geprüft** |
@@ -42,7 +46,7 @@
 | Standortdaten öffentlich schützen | **Implementiert und produktiv** für `address`, `latitude`, `longitude` mit separater Standortfreigabe; weitere sensible Daten offen |
 | Administratorseite Standortfreigaben | **Implementiert und produktiv**, Tabelle/Suche/Filter/Detailaktionen |
 | Automatische Adresseingabe bei Neuanlage | **Testumgebung erfolgreich**, Geoapify-Speichertest bestanden; Deployment noch offen |
-| Reale Einrichtungen umfassend datenschutzrechtlich freigeben | **Noch offen**; weitere Felder und fachliche Prüfung |
+| Fachliche/umfassende Datenschutzfreigabe echter Einrichtungen | **Noch offen**, obwohl 223 Datensätze bereits technisch öffentlich erreichbar sind |
 | Hilfestellen komplett löschen | **Offen** |
 | App-Download und vollständige mobile UI | **Noch nicht veröffentlicht / nicht vollständig nachgewiesen** |
 | Reale anonyme Beratung und verifizierte Notfallhilfe | **Nicht als produktiver Dienst verfügbar** |
@@ -53,7 +57,7 @@
 - Die Erstellungsmaske benötigte ein gespeichertes und übertragenes HTML-Template mit `<input name="csrf_token">`; erst danach bestanden alle zehn Funktionstests.
 - Beim Partnerlogin zeigte das Dashboard zunächst **„Keine Berechtigung“**, obwohl Python-Rollenprüfungen und DB-Zuordnung korrekt waren. Ursache war der alte `admin`/`team`-Zweig im Dashboard-Template; nach Umstellung auf `admin`/`partner` konnte der Partner seine Hilfestelle öffnen.
 - FastAPI-Route-Introspektion über `app.routes` zeigte bei verschachtelten Routern nicht alle Pfade; ein realer `TestClient`-Aufruf bestätigte die Endpunkte.
-- Testkopie und Produktivcode nutzen dieselbe PostgreSQL-Datenbank; echte Schreibtests wurden bewusst auf fiktive Daten begrenzt und wiederhergestellt.
+- Testkopie und Produktivcode nutzen dieselbe PostgreSQL-Datenbank; frühere E2E-Schreibtests wurden mit fiktiven Daten durchgeführt. Am 01.12.2026 kamen die gesondert dokumentierten realen Import- und Freigabeänderungen hinzu.
 
 ## 4. Nachweise und Entwicklungsprozess
 
@@ -61,8 +65,14 @@ Entwickelt wird unter Windows/VS Code, versioniert über GitHub, geprüft in `~/
 
 ## 5. Nächste Meilensteine
 
-Die **Administrator-Benutzerverwaltung**, der **zweistufige Standortschutz** und das **weiß-lila Webdesign** sind produktiv umgesetzt. Als **nächster unmittelbarer Arbeitsschritt** folgt die Produktivbereitstellung der bereits erfolgreich getesteten **Geoapify-Neuanlage** (sechs Dateien + `.env`/Dienst/Browserprüfung). Danach: bestehende Hilfestellen mit der gleichen Adresseingabe bearbeiten, Flutter mit nullable Koordinaten prüfen, isolierte Testdatenbank, umfassende Regressionstests und Account-Audit. Siehe [Wiedereinstieg](weiterarbeit.md).
+Die Administrator-Benutzerverwaltung, der zweistufige Standortschutz und das weiß-lila Webdesign sind umgesetzt. **Als nächstes die noch nicht ausgeführte, schreibfreie Standortbestandsanalyse in pgAdmin** durchführen (Adressen, Koordinaten, Einrichtungstypen und freigegebene Typen); danach freigabefähige Nicht-Schutzstandorte und Flutter-Umkreissuche planen. Der **Geoapify-Produktivrelease bleibt ein eigenständiger offener Punkt**. Zusätzlich: isolierte Testdatenbank, Regressionstests, Fachprüfung echter Kontakte und Audit der direkten SQL-Freigaben. Siehe [Wiedereinstieg](weiterarbeit.md).
 
 ## 6. Nachtrag 23.11.2026: Partner- und Passwortverwaltung
 
 Hinzugekommen sind `portal_partners.py`, `portal_password.py`, die Vorlagen `partner.html`, `partner_erstellt.html` und `passwort_aendern.html` sowie die Datenbankspalte `must_change_password`. Die Endpunkte unterstützen Account-Erstellung, Partner-/Einrichtungszuordnung, verpflichtenden Startpasswortwechsel, Deaktivierung, Reaktivierung und Passwort-Reset. Die schreibfreien Prüfungen und der vollständige Lifecycle-Test (12 Prüfschritte) wurden erfolgreich abgeschlossen; die anschließende produktive Bereitstellung wurde im Gespräch als erfolgreich bestätigt. Näheres unter [Benutzerverwaltung](teamportal-benutzerverwaltung.md).
+
+## 7. Nachtrag 01.12.2026: 223 echte Hilfsangebote
+
+**Ergebnis:** 153 Frauenhäuser, 37 psychische Hilfe, 21 Hilfetelefone, 12 rechtliche Hilfen, zusammen **223 veröffentlichte Hilfestellen**. Alle wurden aus vier Excel-Kategorien übernommen; Testdaten bereinigt und URL-Hyperlinks korrekt behandelt. Der erfolgreiche `test_echtdaten.py` meldete neun bestandene Prüfungen. Nach fünf weiteren Freigabeprüfungen wurden die Statuswerte in Etappen gesetzt; der API-Test der Frauenhaus-ID 44 bestätigte den Standortschutz. Die abschließende Abfrage gab laut Projektverlauf alle 223 Datensätze zurück.
+
+**Bekannte Einschränkung:** Bei den ersten 70 Nicht-Schutzangeboten war `facility_type` in der API durchgehend `null`, ebenso die ausgegebenen Standortfelder. **Noch nicht geklärt**, ob beziehungsweise wie viele Adressen oder Koordinaten intern gespeichert sind. Unabhängige fachliche Daten-/Datenschutzprüfung und zusätzliche Endpunkt-Audits stehen noch aus. Details unter [Echtdatenimport und Veröffentlichung](echtdaten-import-veroeffentlichung.md).
