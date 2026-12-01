@@ -37,7 +37,6 @@ List<HelpFacility> filterHelpFacilities(
     final searchable = <String?>[
       facility.name,
       facility.categoryName,
-      facility.type,
       facility.address,
       facility.openingHours,
     ].whereType<String>().join(' ').toLowerCase();

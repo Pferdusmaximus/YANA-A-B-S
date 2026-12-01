@@ -94,7 +94,6 @@ class _HelpFacilityScreenState extends State<HelpFacilityScreen> {
                 const SizedBox(height: 12),
                 for (final value in <String?>[
                   facility.categoryName,
-                  facility.type,
                   facility.address,
                   facility.openingHours,
                 ])
