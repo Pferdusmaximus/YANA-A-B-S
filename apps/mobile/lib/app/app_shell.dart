@@ -62,6 +62,7 @@ class _TopBar extends StatelessWidget {
           IconButton(
             tooltip: 'Menü',
             icon: const Icon(Icons.format_list_bulleted, size: 28),
+            color: yanaPurple,
             onPressed: onMenu,
           ),
         ],
@@ -93,7 +94,7 @@ class _BottomBar extends StatelessWidget {
                 ? yanaPurple
                 : const Color.fromARGB(255, 194, 151, 197);
           }),
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+          overlayColor: const WidgetStatePropertyAll(Color.fromARGB(0, 191, 32, 32)),
         ),
         icon: Icon(icon),
         onPressed: () => onChanged(itemIndex),
