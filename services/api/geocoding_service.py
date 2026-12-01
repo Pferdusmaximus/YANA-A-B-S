@@ -59,10 +59,11 @@ def _serializer():
     return URLSafeTimedSerializer(secret, salt="yana-geocoding-v1")
 
 
-def issue_confirmation(fields, facility_type, account_id, lat, lon, scope=None):
+def issue_confirmation(fields, facility_type, account_id, lat, lon, scope=None, category_id=None):
     data = {
         "fields": {k: fields[k] for k in ("street", "housenumber", "postcode", "city")},
-        "facility_type": facility_type.strip(),
+        "facility_type": (facility_type or "").strip(),
+        "category_id": int(category_id) if category_id is not None else None,
         "account_id": int(account_id),
         "lat": str(lat),
         "lon": str(lon),
@@ -71,7 +72,7 @@ def issue_confirmation(fields, facility_type, account_id, lat, lon, scope=None):
     return _serializer().dumps(data)
 
 
-def verify_confirmation(token, fields, facility_type, account_id, scope=None):
+def verify_confirmation(token, fields, facility_type, account_id, scope=None, category_id=None):
     if not token:
         return None, None
     if len(token) > 5000:
@@ -83,7 +84,8 @@ def verify_confirmation(token, fields, facility_type, account_id, scope=None):
 
     expected = {k: fields[k] for k in ("street", "housenumber", "postcode", "city")}
     if (data.get("fields") != expected
-            or data.get("facility_type") != facility_type.strip()
+            or data.get("facility_type") != (facility_type or "").strip()
+            or data.get("category_id") != (int(category_id) if category_id is not None else None)
             or data.get("account_id") != int(account_id)
             or data.get("scope") != scope):
         raise ValueError("Adresse oder Einrichtungsart wurde geändert. Bitte Standort erneut prüfen.")

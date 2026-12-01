@@ -21,7 +21,10 @@ from geocoding_service import (GeocodingError, geocode_public_address,
     issue_confirmation, normalize_address)
 from portal_address_fields import (address_to_fields,
     resolve_edited_location, serializable_location)
-from portal_facilities_create import type_allows_external_geocoding
+from facility_fields import (
+    get_categories, validate_category, validated_facility_fields,
+    type_and_category_allow_location, normalize_facility_type,
+)
 
 from database import get_connection
 from portal import (
@@ -69,6 +72,7 @@ def edit_template(
         context={
             "facility": facility,
             "csrf_token": csrf_token(request),
+            "categories": get_categories(),
             "error": error,
             "saved": saved,
             "account": account,
@@ -110,7 +114,7 @@ def list_facilities(request: Request):
                     h.phone,
                     h.email,
                     h.opening_hours,
-                    h.capacity,
+                    h.website,
                     k.name AS category_name
                 FROM public.hilfestelle AS h
                 LEFT JOIN public.kategorie AS k
@@ -155,9 +159,9 @@ def list_facilities(request: Request):
 
 def editable_facility(cur, account, facility_id, *, lock=False):
     sql = """
-        SELECT h.facility_id, h.name, h.facility_type, h.address,
+        SELECT h.facility_id, h.name, h.facility_type, h.category_id, h.address,
                h.latitude, h.longitude, h.is_location_public,
-               h.phone, h.email, h.opening_hours, h.publication_status
+               h.phone, h.email, h.opening_hours, h.website, h.publication_status
         FROM public.hilfestelle AS h
         WHERE h.facility_id = %s
           AND (
@@ -201,6 +205,8 @@ def edit_facility_page(request: Request, facility_id: int, saved: str | None = N
 def preview_edited_location(
     request: Request,
     facility_id: int,
+    facility_type: str = Form(""),
+    category_id: str = Form(""),
     street: str = Form(""),
     housenumber: str = Form(""),
     postcode: str = Form(""),
@@ -217,8 +223,14 @@ def preview_edited_location(
             facility = editable_facility(cur, account, facility_id)
     if facility["publication_status"] not in ("draft", "published"):
         raise HTTPException(status_code=409, detail="Standortbearbeitung derzeit nicht moeglich")
-    if not type_allows_external_geocoding(facility["facility_type"]):
-        raise HTTPException(status_code=403, detail="Diese Einrichtungsart ist fuer externes Geocoding gesperrt.")
+    try:
+        category = validate_category(category_id, get_categories())
+        proposed_type = normalize_facility_type(facility_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if (not type_and_category_allow_location(proposed_type, category)
+            or not type_and_category_allow_location(facility["facility_type"], facility["category_id"])):
+        raise HTTPException(status_code=403, detail="Für diese Kategorie oder Einrichtungsart ist Geocoding gesperrt.")
     if non_confidential != "yes":
         raise HTTPException(status_code=422, detail="Bitte die Unbedenklichkeit der Anschrift bestaetigen.")
     try:
@@ -229,8 +241,9 @@ def preview_edited_location(
     except GeocodingError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     token = issue_confirmation(
-        fields, facility["facility_type"], account["account_id"],
+        fields, proposed_type or "", account["account_id"],
         result["latitude"], result["longitude"], scope=f"edit:{facility_id}",
+        category_id=category,
     )
     return JSONResponse(
         {
@@ -249,6 +262,9 @@ def save_facility(
     request: Request,
     facility_id: int,
     name: str = Form(...),
+    facility_type: str = Form(""),
+    category_id: str = Form(""),
+    website: str = Form(""),
     phone: str = Form(""),
     email: str = Form(""),
     opening_hours: str = Form(""),
@@ -264,26 +280,20 @@ def save_facility(
         raise HTTPException(status_code=401, detail="Anmeldung erforderlich")
     check_csrf(request, submitted_csrf)
 
-    new_data = {
-        "name": name.strip(),
-        "phone": phone.strip() or None,
-        "email": email.strip() or None,
-        "opening_hours": opening_hours.strip() or None,
-    }
     address_inputs = dict(street=street, housenumber=housenumber, postcode=postcode, city=city)
     error = None
-    if not new_data["name"]:
-        error = "Bitte einen Namen eingeben."
-    elif len(new_data["name"]) > 100:
-        error = "Der Name ist zu lang."
-    elif len(new_data["phone"] or "") > 30:
-        error = "Die Telefonnummer ist zu lang."
-    elif len(new_data["email"] or "") > 150:
-        error = "Die E-Mail-Adresse ist zu lang."
-    elif new_data["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", new_data["email"]):
-        error = "Bitte eine gueltige E-Mail-Adresse eingeben."
-    elif len(new_data["opening_hours"] or "") > 200:
-        error = "Die Oeffnungszeiten sind zu lang."
+    try:
+        new_data = validated_facility_fields(
+            name=name, facility_type=facility_type, category_id=category_id,
+            phone=phone, email=email, opening_hours=opening_hours,
+            website=website, categories=get_categories(),
+        )
+    except ValueError as exc:
+        error = str(exc)
+        new_data = dict(
+            name=name, facility_type=facility_type, category_id=category_id,
+            phone=phone, email=email, opening_hours=opening_hours, website=website,
+        )
 
     with get_connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
@@ -294,13 +304,21 @@ def save_facility(
                 try:
                     location = resolve_edited_location(
                         **address_inputs, geocode_token=geocode_token,
-                        facility_type=facility["facility_type"],
+                        facility_type=new_data["facility_type"] or "",
+                        category_id=new_data["category_id"],
                         account_id=account["account_id"], facility_id=facility_id,
                         previous_address=facility["address"],
                         previous_latitude=facility["latitude"],
                         previous_longitude=facility["longitude"],
-                        type_allowed=type_allows_external_geocoding(facility["facility_type"]),
+                        type_allowed=(
+                            type_and_category_allow_location(new_data["facility_type"], new_data["category_id"])
+                            and type_and_category_allow_location(facility["facility_type"], facility["category_id"])
+                        ),
                     )
+                    if (not type_and_category_allow_location(new_data["facility_type"], new_data["category_id"])
+                            or not type_and_category_allow_location(facility["facility_type"], facility["category_id"])):
+                        location["latitude"] = None
+                        location["longitude"] = None
                     new_data.update(serializable_location(location))
                 except ValueError as exc:
                     error = str(exc)
@@ -314,21 +332,28 @@ def save_facility(
                 )
 
             before = {
-                k: facility[k] for k in ("name", "phone", "email", "opening_hours")
+                k: facility[k] for k in (
+                    "name", "facility_type", "category_id", "phone", "email", "opening_hours", "website"
+                )
             }
             before.update(serializable_location(facility))
-            location_changed = any(before[k] != new_data[k] for k in ("address", "latitude", "longitude"))
+            location_changed = any(
+                before[k] != new_data[k]
+                for k in ("facility_type", "category_id", "address", "latitude", "longitude")
+            )
             if before != new_data:
                 cur.execute(
                     """
                     UPDATE public.hilfestelle
-                    SET name = %s, phone = %s, email = %s, opening_hours = %s,
+                    SET name = %s, facility_type = %s, category_id = %s,
+                        phone = %s, email = %s, opening_hours = %s, website = %s,
                         address = %s, latitude = %s, longitude = %s,
                         is_location_public = CASE WHEN %s THEN FALSE ELSE is_location_public END
                     WHERE facility_id = %s
                     """,
-                    (new_data["name"], new_data["phone"], new_data["email"],
-                     new_data["opening_hours"], new_data["address"],
+                    (new_data["name"], new_data["facility_type"], new_data["category_id"],
+                     new_data["phone"], new_data["email"], new_data["opening_hours"],
+                     new_data["website"], new_data["address"],
                      new_data["latitude"], new_data["longitude"],
                      location_changed, facility_id),
                 )

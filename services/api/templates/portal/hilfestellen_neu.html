@@ -18,14 +18,14 @@
             <input type="text" id="name" name="name" value="{{ values.get('name', '') }}"
                    maxlength="150" placeholder="YANA Test Beratungsstelle" required>
 
-            <label for="facility_type">Art der Einrichtung *</label>
+            <label for="facility_type">Art der Einrichtung (optional)</label>
             <input type="text" id="facility_type" name="facility_type"
                    value="{{ values.get('facility_type', '') }}" maxlength="50"
-                   placeholder="Beratungsstelle" required>
+                   placeholder="Beratungsstelle">
 
-            <label for="category_id">Kategorie</label>
-            <select id="category_id" name="category_id">
-                <option value="">Keine Kategorie</option>
+            <label for="category_id">Kategorie *</label>
+            <select id="category_id" name="category_id" required>
+                <option value="">Bitte Kategorie auswählen</option>
                 {% for category in categories %}
                 <option value="{{ category.category_id }}" {% if values.get('category_id', '') == (category.category_id | string) %}selected{% endif %}>{{ category.name }}</option>
                 {% endfor %}
@@ -66,7 +66,7 @@
 
                 <div class="yana-geocode-box">
                     <h3>Automatische Standortermittlung</h3>
-                    <p>Nur für öffentlich bekannte, ausdrücklich zugelassene Einrichtungsarten. Bei Schutzunterkünften erfolgt <strong>keine</strong> externe Adressabfrage.</p>
+                    <p>Nur für öffentlich bekannte, ausdrücklich zugelassene Einrichtungsarten mit ausgefülltem Einrichtungstyp. Bei Schutzunterkünften erfolgt <strong>keine</strong> externe Adressabfrage.</p>
                     <label class="yana-check-row" for="non_confidential">
                         <input type="checkbox" name="non_confidential" id="non_confidential" value="yes">
                         <span>Ich bestätige, dass die eingegebene Anschrift öffentlich bekannt und keine vertrauliche Schutzadresse ist.</span>
@@ -85,17 +85,17 @@
                 </div>
             </section>
 
-            <label for="capacity">Kapazität *</label>
-            <input type="number" id="capacity" name="capacity" min="0" max="100000" step="1" value="{{ values.get('capacity', '') }}" required>
-
-            <label for="phone">Telefonnummer</label>
+            <label for="phone">Telefonnummer (optional)</label>
             <input type="tel" id="phone" name="phone" maxlength="30" value="{{ values.get('phone', '') }}">
 
-            <label for="email">E-Mail-Adresse</label>
+            <label for="email">E-Mail-Adresse (optional)</label>
             <input type="email" id="email" name="email" maxlength="150" value="{{ values.get('email', '') }}">
 
-            <label for="opening_hours">Öffnungszeiten</label>
-            <textarea id="opening_hours" name="opening_hours" maxlength="255" rows="3">{{ values.get('opening_hours', '') }}</textarea>
+            <label for="opening_hours">Öffnungszeiten (optional)</label>
+            <textarea id="opening_hours" name="opening_hours" maxlength="200" rows="3">{{ values.get('opening_hours', '') }}</textarea>
+
+            <label for="website">Website (optional)</label>
+            <input id="website" name="website" type="url" maxlength="255" placeholder="https://www.beispiel.de" value="{{ values.get('website', '') }}">
 
             <div class="edit-actions">
                 <button type="submit" class="login-button">Hilfestelle als Entwurf speichern</button>
@@ -104,5 +104,5 @@
         </form>
     </div>
 </main>
-<script src="/static/js/yana-geocoding.js?v=20261130-edit-v2" defer></script>
+<script src="/static/js/yana-geocoding.js?v=20261201-categories-v1" defer></script>
 {% endblock %}

@@ -17,7 +17,7 @@
     const endpoint = form.dataset.geocodeUrl || "/portal/hilfestellen/neu/standort-pruefen";
     if (!button || !tokenInput || !feedback || !result || !formatted || !coordinates || !mapLink) return;
 
-    const related = ["facility_type", "street", "housenumber", "postcode", "city", "non_confidential"];
+    const related = ["category_id", "facility_type", "street", "housenumber", "postcode", "city", "non_confidential"];
     function resetConfirmation() {
         tokenInput.value = "";
         result.hidden = true;
@@ -34,7 +34,7 @@
 
     button.addEventListener("click", async () => {
         resetConfirmation();
-        const required = ["facility_type", "street", "housenumber", "postcode", "city"];
+        const required = ["category_id", "street", "housenumber", "postcode", "city"];
         for (const id of required) {
             const field = form.querySelector(`[id="${id}"]`);
             if (!field || !field.value.trim() || !field.reportValidity()) {
@@ -43,6 +43,18 @@
                 feedback.textContent = "Bitte die vollständige Anschrift eintragen.";
                 return;
             }
+        }
+        const categoryField = form.querySelector("#category_id");
+        if (categoryField && categoryField.options[categoryField.selectedIndex]?.textContent.trim() === "Frauenhaus") {
+            feedback.dataset.state = "error";
+            feedback.textContent = "Für Frauenhäuser sind externe Standortermittlungen gesperrt.";
+            return;
+        }
+        const typeField = form.querySelector("#facility_type");
+        if (!typeField || !typeField.value.trim()) {
+            feedback.dataset.state = "error";
+            feedback.textContent = "Für die Standortermittlung ist eine freigegebene Einrichtungsart erforderlich. Die Hilfestelle kann ohne diesen Wert gespeichert werden.";
+            return;
         }
         const checkbox = form.querySelector("#non_confidential");
         if (!checkbox || !checkbox.checked) {

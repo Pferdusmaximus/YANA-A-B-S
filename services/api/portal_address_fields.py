@@ -25,7 +25,7 @@ def address_to_fields(address):
 def resolve_edited_location(
     *, street, housenumber, postcode, city, geocode_token,
     facility_type, account_id, facility_id, previous_address,
-    previous_latitude, previous_longitude, type_allowed,
+    previous_latitude, previous_longitude, type_allowed, category_id=None,
 ):
     """Unveraenderte Position behalten; geaenderte ohne Bestaetigung ohne GPS.
 
@@ -49,8 +49,8 @@ def resolve_edited_location(
     normalized = normalize_address(**fields)
     if token:
         lat, lon = verify_confirmation(
-            token, normalized, facility_type, account_id,
-            scope=f"edit:{facility_id}",
+            token, normalized, facility_type or "", account_id,
+            scope=f"edit:{facility_id}", category_id=category_id,
         )
     elif normalized["address"] == previous_address:
         lat, lon = previous_latitude, previous_longitude

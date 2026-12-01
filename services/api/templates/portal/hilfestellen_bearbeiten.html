@@ -17,19 +17,20 @@
               data-geocode-url="/portal/hilfestellen/{{ facility.facility_id }}/standort-pruefen">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="geocode_token" id="geocode_token" value="">
-            <input type="hidden" name="facility_type" id="facility_type" value="{{ facility.facility_type }}">
 
             <label for="name">Name der Hilfestelle</label>
             <input type="text" id="name" name="name" value="{{ facility.name }}" maxlength="100" required>
 
-            <label for="phone">Telefonnummer</label>
-            <input type="tel" id="phone" name="phone" value="{{ facility.phone or '' }}" maxlength="30">
+            <label for="facility_type">Art der Einrichtung (optional)</label>
+            <input type="text" id="facility_type" name="facility_type" value="{{ facility.facility_type or '' }}" maxlength="50">
 
-            <label for="email">E-Mail-Adresse</label>
-            <input type="email" id="email" name="email" value="{{ facility.email or '' }}" maxlength="150">
-
-            <label for="opening_hours">Öffnungszeiten</label>
-            <textarea id="opening_hours" name="opening_hours" maxlength="200" rows="3">{{ facility.opening_hours or '' }}</textarea>
+            <label for="category_id">Kategorie *</label>
+            <select id="category_id" name="category_id" required>
+                <option value="">Bitte Kategorie auswählen</option>
+                {% for category in categories %}
+                <option value="{{ category.category_id }}" {% if (facility.category_id | string) == (category.category_id | string) %}selected{% endif %}>{{ category.name }}</option>
+                {% endfor %}
+            </select>
 
             <section class="yana-address-section" aria-labelledby="address-heading">
                 <div class="yana-address-section-heading">
@@ -95,6 +96,18 @@
                 </div>
             </section>
 
+            <label for="phone">Telefonnummer (optional)</label>
+            <input type="tel" id="phone" name="phone" maxlength="30" value="{{ facility.phone or '' }}">
+
+            <label for="email">E-Mail-Adresse (optional)</label>
+            <input type="email" id="email" name="email" maxlength="150" value="{{ facility.email or '' }}">
+
+            <label for="opening_hours">Öffnungszeiten (optional)</label>
+            <textarea id="opening_hours" name="opening_hours" maxlength="200" rows="3">{{ facility.opening_hours or '' }}</textarea>
+
+            <label for="website">Website (optional)</label>
+            <input type="url" id="website" name="website" maxlength="255" placeholder="https://www.beispiel.de" value="{{ facility.website or '' }}">
+
             <div class="edit-actions">
                 <button type="submit" class="login-button">Änderungen speichern</button>
                 <a href="/portal/hilfestellen" class="edit-cancel">Abbrechen</a>
@@ -102,5 +115,5 @@
         </form>
     </div>
 </main>
-<script src="/static/js/yana-geocoding.js?v=20261130-edit-v2" defer></script>
+<script src="/static/js/yana-geocoding.js?v=20261201-categories-v1" defer></script>
 {% endblock %}

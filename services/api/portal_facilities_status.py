@@ -4,6 +4,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from database import get_connection
+from facility_fields import CATEGORY_NAMES
 from portal import check_csrf
 from portal_access import require_account
 
@@ -94,6 +95,7 @@ def change_facility_status(
                 SELECT
                     facility_id,
                     name,
+                    category_id,
                     publication_status
                 FROM public.hilfestelle AS h
                 WHERE h.facility_id = %s
@@ -143,6 +145,18 @@ def change_facility_status(
                             "YANA-Testeinträge "
                             "veröffentlicht werden."
                         )
+                    )
+
+            if new_status in ("pending_review", "published"):
+                cur.execute(
+                    "SELECT name FROM public.kategorie WHERE category_id = %s",
+                    (facility["category_id"],),
+                )
+                chosen = cur.fetchone()
+                if chosen is None or chosen["name"] not in CATEGORY_NAMES:
+                    raise HTTPException(
+                        status_code=422,
+                        detail="Bitte vor der Einreichung eine der vier neuen Kategorien auswählen.",
                     )
 
             # 7. Status aktualisieren
