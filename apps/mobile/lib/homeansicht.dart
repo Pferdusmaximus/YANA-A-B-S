@@ -15,8 +15,8 @@ class HomeView extends StatelessWidget {
         child: Column(
           children: [
             SizedBox(
-              width: 220,
-              height: 220,
+              width: 240,
+              height: 240,
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   textStyle: TextStyle(fontSize: 30, fontWeight: FontWeight.bold),

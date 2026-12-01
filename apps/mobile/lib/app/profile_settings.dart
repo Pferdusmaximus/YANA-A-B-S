@@ -1,14 +1,6 @@
 import 'package:flutter/material.dart';
 
-class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Profil')),
-        body: const Center(child: Text('Profil – folgt')),
-      );
-}
+import '../einstellungen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -16,6 +8,6 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Einstellungen')),
-        body: const Center(child: Text('Einstellungen – folgen')),
+        body: const Einstellungen(),
       );
 }
