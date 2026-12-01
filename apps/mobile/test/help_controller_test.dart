@@ -1,77 +1,117 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:yana/features/help/data/help_model.dart';
-import 'package:yana/features/help/data/help_repository.dart';
-import 'package:yana/features/help/logic/help_controller.dart';
+import '../lib/features/help/data/help_model.dart';
+import '../lib/features/help/data/help_repository.dart';
+import '../lib/features/help/logic/help_controller.dart';
+import '../lib/features/help/logic/help_filter.dart';
 
+// Der bisherige Test enthielt ein inzwischen entferntes Datenbankfeld.
+// Der Repository-Fake vermeidet echte HTTP-Anfragen.
 class FakeHelpRepository extends HelpRepository {
+  FakeHelpRepository(this.loader);
+
+  final Future<List<HelpFacility>> Function() loader;
+
   @override
-  Future<List<HelpFacility>> getHelpFacilities() async {
-    return [
-      const HelpFacility(
-        id: 1,
-        name: 'YANA Test-Beratungsstelle',
-        type: 'Beratungsstelle',
-        address: 'Musterstraße 1',
-        latitude: 49.0134,
-        longitude: 12.1016,
-        phone: null,
-        email: null,
-        openingHours: null,
-        capacity: 10,
-        categoryId: 1,
-      ),
-    ];
-  }
+  Future<List<HelpFacility>> getHelpFacilities() => loader();
 }
 
-class FailingHelpRepository extends HelpRepository {
-  @override
-  Future<List<HelpFacility>> getHelpFacilities() async {
-    throw Exception('Verbindung fehlgeschlagen');
-  }
-}
+const exampleFacility = HelpFacility(
+  id: 1,
+  name: 'YANA Test-Beratungsstelle',
+  type: '',
+  categoryId: 3,
+  categoryName: HelpCategories.mentalHealth,
+  address: null,
+  latitude: null,
+  longitude: null,
+  phone: null,
+  email: null,
+  openingHours: null,
+  website: 'https://example.org',
+);
 
 void main() {
-  test('HelpController startet ohne Daten', () {
-    final controller = HelpController();
+  test('Das neue Modell liest aktuelle API-Daten mit optionalem Typ', () {
+    final facility = HelpFacility.fromJson({
+      'facility_id': 9,
+      'name': 'YANA Test',
+      'facility_type': null,
+      'category_id': 4,
+      'category_name': 'Frauenhaus',
+      'address': null,
+      'latitude': null,
+      'longitude': null,
+      'phone': null,
+      'email': null,
+      'opening_hours': null,
+      'website': 'https://example.org',
+    });
 
-    expect(controller.facilities, isEmpty);
-    expect(controller.isLoading, false);
-    expect(controller.errorMessage, isNull);
-
-    controller.dispose();
+    expect(facility.id, 9);
+    expect(facility.type, '');
+    expect(facility.categoryName, HelpCategories.shelter);
+    expect(facility.website, 'https://example.org');
+    expect(facility.address, isNull);
   });
 
-  test('HelpController lädt Hilfestellen erfolgreich', () async {
+  test('Controller lädt Hilfestellen über Repository', () async {
     final controller = HelpController(
-      repository: FakeHelpRepository(),
+      repository: FakeHelpRepository(() async => [exampleFacility]),
     );
-
-    await controller.loadFacilities();
-
-    expect(controller.facilities.length, 1);
-    expect(
-      controller.facilities.first.name,
-      'YANA Test-Beratungsstelle',
-    );
-    expect(controller.isLoading, false);
-    expect(controller.errorMessage, isNull);
-
-    controller.dispose();
-  });
-
-  test('HelpController behandelt Fehler korrekt', () async {
-    final controller = HelpController(
-      repository: FailingHelpRepository(),
-    );
-
-    await controller.loadFacilities();
+    addTearDown(controller.dispose);
 
     expect(controller.facilities, isEmpty);
-    expect(controller.isLoading, false);
+    await controller.loadFacilities();
+
+    expect(controller.isLoading, isFalse);
+    expect(controller.errorMessage, isNull);
+    expect(controller.facilities, hasLength(1));
+    expect(controller.facilities.single.name, 'YANA Test-Beratungsstelle');
+  });
+
+  test('Controller meldet Ladefehler ohne Absturz', () async {
+    final controller = HelpController(
+      repository: FakeHelpRepository(() async => throw Exception('offline')),
+    );
+    addTearDown(controller.dispose);
+
+    await controller.loadFacilities();
+    expect(controller.isLoading, isFalse);
     expect(controller.errorMessage, isNotNull);
+    expect(controller.facilities, isEmpty);
+  });
 
-    controller.dispose();
+  test('Nur die vier festen Kategorien sind Filteroptionen', () {
+    expect(HelpCategories.filters, [
+      'Alle',
+      'Rechtliche Hilfe',
+      'Hilfetelefon',
+      'Frauenhaus',
+      'Psychische Hilfe',
+    ]);
+  });
+
+  test('Kategorienfilter nutzt categoryName, nicht facility_type', () {
+    final misleading = HelpFacility(
+      id: 2,
+      name: 'Frauenhaus im Namen',
+      type: 'Eriks Folterkammer',
+      categoryId: 5,
+      categoryName: HelpCategories.legal,
+      address: null,
+      latitude: null,
+      longitude: null,
+      phone: null,
+      email: null,
+      openingHours: null,
+      website: null,
+    );
+    final all = [exampleFacility, misleading];
+
+    expect(filterHelpFacilities(all, category: HelpCategories.shelter), isEmpty);
+    expect(filterHelpFacilities(all, category: HelpCategories.legal), [misleading]);
+    expect(filterHelpFacilities(all, category: HelpCategories.mentalHealth), [exampleFacility]);
+    expect(filterHelpFacilities(all, query: 'eriks'), [misleading]);
   });
 }
