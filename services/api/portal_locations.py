@@ -6,6 +6,7 @@ from fastapi.templating import Jinja2Templates
 from psycopg.rows import dict_row
 
 from database import get_connection
+from facility_fields import CATEGORY_NAMES
 from portal import session_account, csrf_token, check_csrf
 
 
@@ -76,6 +77,7 @@ def location_management(request: Request):
                     h.facility_id,
                     h.name,
                     h.facility_type,
+                    k.name AS category_name,
                     h.publication_status,
                     h.address,
                     h.latitude,
@@ -83,6 +85,8 @@ def location_management(request: Request):
                     h.is_location_public,
                     (
                         allowed.facility_type IS NOT NULL
+                        AND k.name = ANY(%s)
+                        AND k.name <> 'Frauenhaus'
                     ) AS type_allowed
 
                 FROM public.hilfestelle AS h
@@ -90,9 +94,10 @@ def location_management(request: Request):
                 LEFT JOIN
                     public.portal_public_location_type AS allowed
                     ON allowed.facility_type = h.facility_type
+                LEFT JOIN public.kategorie AS k ON k.category_id = h.category_id
 
                 ORDER BY h.name, h.facility_id
-                """
+                """, (list(CATEGORY_NAMES),)
             )
 
             facilities = cur.fetchall()
@@ -156,6 +161,7 @@ def approve_location(
                 SELECT
                     h.facility_id,
                     h.facility_type,
+                    h.category_id,
                     h.publication_status,
                     h.address,
                     h.latitude,
@@ -164,6 +170,12 @@ def approve_location(
                         SELECT COUNT(*)
                         FROM public.portal_public_location_type AS t
                         WHERE t.facility_type = h.facility_type
+                          AND EXISTS (
+                              SELECT 1 FROM public.kategorie AS k
+                              WHERE k.category_id = h.category_id
+                                AND k.name = ANY(%s)
+                                AND k.name <> 'Frauenhaus'
+                          )
                     ) AS allowed_count
 
                 FROM public.hilfestelle AS h
@@ -171,7 +183,7 @@ def approve_location(
 
                 FOR UPDATE
                 """,
-                (facility_id,)
+                (list(CATEGORY_NAMES), facility_id)
             )
 
             facility = cur.fetchone()

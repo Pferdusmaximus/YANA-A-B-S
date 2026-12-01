@@ -20,13 +20,13 @@
         <table class="yana-change-table">
           <thead><tr><th>Feld</th><th>Bisher gespeichert</th><th>Beantragt</th></tr></thead>
           <tbody>
-          {% set labels = {'name': 'Name', 'phone': 'Telefon', 'email': 'E-Mail', 'opening_hours': 'Öffnungszeiten', 'address': 'Anschrift (intern)', 'latitude': 'Breitengrad (intern)', 'longitude': 'Längengrad (intern)'} %}
+          {% set labels = {'name': 'Name', 'facility_type': 'Art der Einrichtung', 'category_id': 'Kategorie', 'website': 'Website', 'phone': 'Telefon', 'email': 'E-Mail', 'opening_hours': 'Öffnungszeiten', 'address': 'Anschrift (intern)', 'latitude': 'Breitengrad (intern)', 'longitude': 'Längengrad (intern)'} %}
           {% for field in fields %}
             {% if change.base_data.get(field) != change.proposed_data.get(field) %}
               <tr>
                 <th scope="row">{{ labels[field] }}</th>
-                <td>{{ change.base_data.get(field) or '–' }}</td>
-                <td><strong>{{ change.proposed_data.get(field) or '–' }}</strong></td>
+                <td>{% if field == 'category_id' %}{{ category_names.get(change.base_data.get(field), change.base_data.get(field) or '–') }}{% else %}{{ change.base_data.get(field) or '–' }}{% endif %}</td>
+                <td><strong>{% if field == 'category_id' %}{{ category_names.get(change.proposed_data.get(field), change.proposed_data.get(field) or '–') }}{% else %}{{ change.proposed_data.get(field) or '–' }}{% endif %}</strong></td>
               </tr>
             {% endif %}
           {% endfor %}

@@ -18,18 +18,25 @@ from portal import check_csrf, csrf_token
 from portal_access import require_account, require_admin
 from portal_address_fields import (address_to_fields, resolve_edited_location,
     serializable_location)
-from portal_facilities_create import type_allows_external_geocoding
+from facility_fields import (
+    get_categories, validated_facility_fields, type_and_category_allow_location,
+)
 from decimal import Decimal, InvalidOperation
 
 BASE_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 router = APIRouter(prefix="/portal", include_in_schema=False)
 
-FIELDS = ("name", "phone", "email", "opening_hours", "address", "latitude", "longitude")
+FIELDS = (
+    "name", "facility_type", "category_id", "address", "latitude", "longitude",
+    "phone", "email", "opening_hours", "website",
+)
 
 
 def current_data(row):
-    data = {key: row[key] for key in ("name", "phone", "email", "opening_hours")}
+    data = {key: row[key] for key in (
+        "name", "facility_type", "category_id", "phone", "email", "opening_hours", "website"
+    )}
     data.update(serializable_location(row))
     return data
 
@@ -45,35 +52,20 @@ def baseline_still_matches(proposal, baseline):
 
 
 
-def validated_data(name, phone, email, opening_hours):
-    values = {
-        "name": name.strip(),
-        "phone": phone.strip() or None,
-        "email": email.strip() or None,
-        "opening_hours": opening_hours.strip() or None,
-    }
-    if not values["name"] or len(values["name"]) > 100:
-        raise ValueError("Name erforderlich, höchstens 100 Zeichen.")
-    if not values["name"].casefold().startswith("yana test"):
-        raise ValueError("Bis zur Freigabe echter Daten sind nur YANA-Testeinträge erlaubt.")
-    if len(values["phone"] or "") > 30:
-        raise ValueError("Telefonnummer zu lang (maximal 30 Zeichen).")
-    if len(values["email"] or "") > 150:
-        raise ValueError("E-Mail-Adresse zu lang (maximal 150 Zeichen).")
-    if values["email"] and not re.fullmatch(
-        r"[^@\s]+@[^@\s]+\.[^@\s]+", values["email"]
-    ):
-        raise ValueError("Bitte eine gültige E-Mail-Adresse eingeben.")
-    if len(values["opening_hours"] or "") > 200:
-        raise ValueError("Öffnungszeiten zu lang (maximal 200 Zeichen).")
-    return values
+def validated_data(name, facility_type, category_id, phone, email, opening_hours, website):
+    return validated_facility_fields(
+        name=name, facility_type=facility_type, category_id=category_id,
+        phone=phone, email=email, opening_hours=opening_hours,
+        website=website, categories=get_categories(),
+    )
 
 
 def accessible_facility(cur, account, facility_id, lock=False):
     # Wichtig: Partnerzuordnung Teil derselben SQL-Abfrage, nicht nur HTML-Filter.
     sql = """
         SELECT h.facility_id, h.name, h.phone, h.email,
-               h.opening_hours, h.publication_status, h.facility_type,
+               h.opening_hours, h.website, h.category_id,
+               h.publication_status, h.facility_type,
                h.address, h.latitude, h.longitude
         FROM public.hilfestelle AS h
         WHERE h.facility_id = %s
@@ -144,6 +136,7 @@ def form_page(request, account, facility, proposal=None,
             "last_result": last_result,
             "error": error,
             "csrf_token": csrf_token(request),
+            "categories": get_categories(),
         },
         status_code=status_code,
         headers={"Cache-Control": "no-store"},
@@ -182,6 +175,9 @@ def save_change(
     request: Request,
     facility_id: int,
     name: str = Form(...),
+    facility_type: str = Form(""),
+    category_id: str = Form(""),
+    website: str = Form(""),
     phone: str = Form(""),
     email: str = Form(""),
     opening_hours: str = Form(""),
@@ -215,18 +211,31 @@ def save_change(
                     raise HTTPException(status_code=409, detail="Veroeffentlichte Daten wurden geaendert. Entwurf verwerfen und neu beginnen.")
 
             previous = proposal_with_location(proposal, baseline)
-            raw_values = dict(name=name, phone=phone, email=email, opening_hours=opening_hours)
+            raw_values = dict(
+                name=name, facility_type=facility_type, category_id=category_id,
+                phone=phone, email=email, opening_hours=opening_hours, website=website,
+            )
             try:
-                proposed = validated_data(name, phone, email, opening_hours)
+                proposed = validated_data(
+                    name, facility_type, category_id, phone, email, opening_hours, website,
+                )
                 loc = resolve_edited_location(
                     **inputs, geocode_token=geocode_token,
-                    facility_type=facility["facility_type"],
+                    facility_type=proposed["facility_type"] or "",
+                    category_id=proposed["category_id"],
                     account_id=account["account_id"], facility_id=facility_id,
                     previous_address=previous.get("address"),
                     previous_latitude=previous.get("latitude"),
                     previous_longitude=previous.get("longitude"),
-                    type_allowed=type_allows_external_geocoding(facility["facility_type"]),
+                    type_allowed=(
+                        type_and_category_allow_location(proposed["facility_type"], proposed["category_id"])
+                        and type_and_category_allow_location(facility["facility_type"], facility["category_id"])
+                    ),
                 )
+                if (not type_and_category_allow_location(proposed["facility_type"], proposed["category_id"])
+                        or not type_and_category_allow_location(facility["facility_type"], facility["category_id"])):
+                    loc["latitude"] = None
+                    loc["longitude"] = None
                 proposed.update(serializable_location(loc))
             except ValueError as exc:
                 return form_page(
@@ -334,7 +343,8 @@ def review_list(request: Request):
         request=request,
         name="portal/aenderungen_pruefen.html",
         context={"account": account, "changes": changes,
-                 "fields": FIELDS, "csrf_token": csrf_token(request)},
+                 "fields": FIELDS, "csrf_token": csrf_token(request),
+                 "category_names": {row["category_id"]: row["name"] for row in get_categories()}},
         headers={"Cache-Control": "no-store"},
     )
 
@@ -370,7 +380,8 @@ def review_change(
             cur.execute(
                 """
                 SELECT facility_id, name, phone, email, opening_hours,
-                       publication_status, facility_type, address, latitude, longitude
+                       website, category_id, publication_status, facility_type,
+                       address, latitude, longitude
                 FROM public.hilfestelle
                 WHERE facility_id = %s
                 FOR UPDATE
@@ -405,8 +416,10 @@ def review_change(
                 # Name und Kontaktdaten nochmals validieren.
                 try:
                     checked = validated_data(
-                        proposed["name"], proposed.get("phone") or "",
+                        proposed["name"], proposed.get("facility_type") or "",
+                        proposed.get("category_id"), proposed.get("phone") or "",
                         proposed.get("email") or "", proposed.get("opening_hours") or "",
+                        proposed.get("website") or "",
                     )
                     new_address = proposed.get("address")
                     if new_address is not None and (not isinstance(new_address, str) or len(new_address) > 255):
@@ -421,25 +434,35 @@ def review_change(
                     checked.update(serializable_location(
                         {"address": new_address, "latitude": lat, "longitude": lon}
                     ))
+                    if (not type_and_category_allow_location(checked["facility_type"], checked["category_id"])
+                            or not type_and_category_allow_location(facility["facility_type"], facility["category_id"])):
+                        lat = lon = None
+                        checked.update(serializable_location(
+                            {"address": new_address, "latitude": None, "longitude": None}
+                        ))
                     location_changed = any(
                         checked[key] != baseline[key]
-                        for key in ("address", "latitude", "longitude")
+                        for key in ("facility_type", "category_id", "address", "latitude", "longitude")
                     )
                     # Die Zulassung kann sich seit dem Antrag geaendert haben.
-                    if location_changed and lat is not None and not type_allows_external_geocoding(facility["facility_type"]):
-                        raise ValueError("Dieser Einrichtungstyp ist nicht fuer geocodierte Standorte freigegeben")
+                    if (location_changed and lat is not None
+                            and (not type_and_category_allow_location(checked["facility_type"], checked["category_id"])
+                                 or not type_and_category_allow_location(facility["facility_type"], facility["category_id"]))):
+                        raise ValueError("Dieser Standort ist nicht für externes Geocoding freigegeben")
                 except (ValueError, KeyError, TypeError, InvalidOperation) as exc:
                     raise HTTPException(status_code=422, detail="Ungueltige Antragsdaten") from exc
                 cur.execute(
                     """
                     UPDATE public.hilfestelle
-                    SET name = %s, phone = %s, email = %s, opening_hours = %s,
+                    SET name = %s, facility_type = %s, category_id = %s,
+                        phone = %s, email = %s, opening_hours = %s, website = %s,
                         address = %s, latitude = %s, longitude = %s,
                         is_location_public = CASE WHEN %s THEN FALSE ELSE is_location_public END
                     WHERE facility_id = %s AND publication_status = 'published'
                     """,
-                    (checked["name"], checked["phone"], checked["email"],
-                     checked["opening_hours"], checked["address"],
+                    (checked["name"], checked["facility_type"], checked["category_id"],
+                     checked["phone"], checked["email"], checked["opening_hours"],
+                     checked["website"], checked["address"],
                      checked["latitude"], checked["longitude"], location_changed,
                      facility_id),
                 )

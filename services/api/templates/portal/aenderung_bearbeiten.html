@@ -35,17 +35,20 @@
               class="yana-change-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="geocode_token" id="geocode_token" value="">
-            <input type="hidden" name="facility_type" id="facility_type" value="{{ facility.facility_type }}">
 
             <label for="change-name">Name der Hilfestelle</label>
             <input id="change-name" name="name" required maxlength="100" value="{{ values.name or '' }}" {% if not editable %}disabled{% endif %}>
-            <label for="change-phone">Telefonnummer</label>
-            <input id="change-phone" name="phone" maxlength="30" value="{{ values.phone or '' }}" {% if not editable %}disabled{% endif %}>
-            <label for="change-email">E-Mail-Adresse</label>
-            <input id="change-email" name="email" maxlength="150" type="email" value="{{ values.email or '' }}" {% if not editable %}disabled{% endif %}>
-            <label for="change-opening">Öffnungszeiten</label>
-            <textarea id="change-opening" name="opening_hours" maxlength="200" rows="3" {% if not editable %}disabled{% endif %}>{{ values.opening_hours or '' }}</textarea>
 
+            <label for="facility_type">Art der Einrichtung (optional)</label>
+            <input id="facility_type" name="facility_type" maxlength="50" value="{{ values.facility_type or '' }}" {% if not editable %}disabled{% endif %}>
+
+            <label for="category_id">Kategorie *</label>
+            <select id="category_id" name="category_id" required {% if not editable %}disabled{% endif %}>
+                <option value="">Bitte Kategorie auswählen</option>
+                {% for category in categories %}
+                <option value="{{ category.category_id }}" {% if (values.category_id | string) == (category.category_id | string) %}selected{% endif %}>{{ category.name }}</option>
+                {% endfor %}
+            </select>
             <section class="yana-address-section" aria-labelledby="change-address-heading">
                 <div class="yana-address-section-heading">
                     <h2 id="change-address-heading">Anschrift und Standort</h2>
@@ -112,6 +115,18 @@
                 {% endif %}
             </section>
 
+            <label for="phone">Telefonnummer (optional)</label>
+            <input type="tel" id="phone" name="phone" maxlength="30" value="{{ values.phone or '' }}" {% if not editable %}disabled{% endif %}>
+
+            <label for="email">E-Mail-Adresse (optional)</label>
+            <input type="email" id="email" name="email" maxlength="150" value="{{ values.email or '' }}" {% if not editable %}disabled{% endif %}>
+
+            <label for="opening_hours">Öffnungszeiten (optional)</label>
+            <textarea id="opening_hours" name="opening_hours" maxlength="200" rows="3" {% if not editable %}disabled{% endif %}>{{ values.opening_hours or '' }}</textarea>
+
+            <label for="website">Website (optional)</label>
+            <input type="url" id="website" name="website" maxlength="255" placeholder="https://www.beispiel.de" value="{{ values.website or '' }}" {% if not editable %}disabled{% endif %}>
+
             {% if editable %}
                 <div class="yana-change-actions">
                     <button type="submit" name="mode" value="save" class="yana-change-button yana-change-secondary">Als Entwurf speichern</button>
@@ -129,5 +144,5 @@
     {% endif %}
     <p class="yana-change-footnote">Während der Testphase bleiben nur fiktive „YANA Test“-Einträge zugelassen. Standortänderungen benötigen eine gesonderte Prüfung.</p>
 </main>
-<script src="/static/js/yana-geocoding.js?v=20261130-edit-v2" defer></script>
+<script src="/static/js/yana-geocoding.js?v=20261201-categories-v1" defer></script>
 {% endblock %}

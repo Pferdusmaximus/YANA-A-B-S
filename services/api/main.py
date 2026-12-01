@@ -23,6 +23,7 @@ from fastapi import FastAPI, HTTPException
 from psycopg.rows import dict_row
 from psycopg import Error
 from database import get_connection
+from facility_fields import CATEGORY_NAMES
 
 app = FastAPI(
     title="YANA API",
@@ -104,12 +105,16 @@ def get_hilfestellen():
                         h.facility_id,
                         h.name,
                         h.facility_type,
+                        h.category_id,
+                        k.name AS category_name,
 
                         -- Adresse nur veröffentlichen,
                         -- wenn beide Freigaben vorliegen.
                         CASE
                             WHEN h.is_location_public IS TRUE
                              AND allowed.facility_type IS NOT NULL
+                             AND k.name = ANY(%s)
+                             AND k.name <> 'Frauenhaus'
                             THEN h.address
                             ELSE NULL
                         END AS address,
@@ -118,6 +123,8 @@ def get_hilfestellen():
                         CASE
                             WHEN h.is_location_public IS TRUE
                              AND allowed.facility_type IS NOT NULL
+                             AND k.name = ANY(%s)
+                             AND k.name <> 'Frauenhaus'
                             THEN h.latitude
                             ELSE NULL
                         END AS latitude,
@@ -126,6 +133,8 @@ def get_hilfestellen():
                         CASE
                             WHEN h.is_location_public IS TRUE
                              AND allowed.facility_type IS NOT NULL
+                             AND k.name = ANY(%s)
+                             AND k.name <> 'Frauenhaus'
                             THEN h.longitude
                             ELSE NULL
                         END AS longitude,
@@ -133,19 +142,20 @@ def get_hilfestellen():
                         h.phone,
                         h.email,
                         h.opening_hours,
-                        h.capacity,
-                        h.category_id
+                        h.website
 
                     FROM public.hilfestelle AS h
 
                     LEFT JOIN public.portal_public_location_type
                         AS allowed
                         ON allowed.facility_type = h.facility_type
+                    LEFT JOIN public.kategorie AS k ON k.category_id = h.category_id
 
                     WHERE h.publication_status = 'published'
+                      AND k.name = ANY(%s)
 
                     ORDER BY h.name ASC
-                    """
+                    """, (list(CATEGORY_NAMES), list(CATEGORY_NAMES), list(CATEGORY_NAMES), list(CATEGORY_NAMES))
                 )
 
                 hilfestellen = cur.fetchall()
@@ -163,7 +173,10 @@ def get_kategorien():
     try:
         with get_connection() as conn:
             with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute("SELECT * FROM kategorie")
+                cur.execute("""SELECT category_id, name FROM public.kategorie
+                    WHERE name = ANY(%s)
+                    ORDER BY array_position(%s::text[], name), category_id""",
+                    (list(CATEGORY_NAMES), list(CATEGORY_NAMES)))
                 kategorien = cur.fetchall()
 
         return kategorien
