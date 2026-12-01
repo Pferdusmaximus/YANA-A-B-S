@@ -5,7 +5,6 @@ import '../features/map/map.dart';
 import '../homeansicht.dart';
 import '../menu_ansicht.dart';
 import 'app_theme.dart';
-import 'profile_settings.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -26,13 +25,7 @@ class _HomeShellState extends State<HomeShell> {
       body: SafeArea(
         child: Column(
           children: [
-            _TopBar(
-              onMenu: () => _scaffoldKey.currentState?.openDrawer(),
-              onProfile: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ProfileScreen()),
-              ),
-            ),
+            _TopBar(onMenu: () => _scaffoldKey.currentState?.openDrawer()),
             Expanded(
               child: IndexedStack(
                 index: _index,
@@ -55,15 +48,14 @@ class _HomeShellState extends State<HomeShell> {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onMenu, required this.onProfile});
+  const _TopBar({required this.onMenu});
 
   final VoidCallback onMenu;
-  final VoidCallback onProfile;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -71,16 +63,6 @@ class _TopBar extends StatelessWidget {
             tooltip: 'Menü',
             icon: const Icon(Icons.format_list_bulleted, size: 28),
             onPressed: onMenu,
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.grey.shade600,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(6),
-              ),
-            ),
-            onPressed: onProfile,
-            child: const Text('Profil'),
           ),
         ],
       ),
@@ -96,7 +78,27 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color colorFor(int i) => index == i ? Colors.red : kDark;
+    Widget navButton({
+      required int itemIndex,
+      required String tooltip,
+      required IconData icon,
+    }) {
+      final selected = index == itemIndex;
+      return IconButton(
+        tooltip: tooltip,
+        iconSize: 30,
+        style: ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            return selected || states.contains(WidgetState.hovered)
+                ? yanaPurple
+                : const Color.fromARGB(255, 194, 151, 197);
+          }),
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        ),
+        icon: Icon(icon),
+        onPressed: () => onChanged(itemIndex),
+      );
+    }
 
     return SafeArea(
       child: Padding(
@@ -104,24 +106,13 @@ class _BottomBar extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            IconButton(
+            navButton(
+              itemIndex: 0,
               tooltip: 'Kartenansicht',
-              iconSize: 30,
-              icon: Icon(Icons.explore_outlined, color: colorFor(0)),
-              onPressed: () => onChanged(0),
+              icon: Icons.explore_outlined,
             ),
-            IconButton(
-              tooltip: 'Home',
-              iconSize: 30,
-              icon: Icon(Icons.home, color: colorFor(1)),
-              onPressed: () => onChanged(1),
-            ),
-            IconButton(
-              tooltip: 'Hilfs-Bot',
-              iconSize: 30,
-              icon: Icon(Icons.help, color: colorFor(2)),
-              onPressed: () => onChanged(2),
-            ),
+            navButton(itemIndex: 1, tooltip: 'Home', icon: Icons.home),
+            navButton(itemIndex: 2, tooltip: 'Hilfs-Bot', icon: Icons.help),
           ],
         ),
       ),

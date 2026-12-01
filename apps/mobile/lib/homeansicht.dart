@@ -40,7 +40,7 @@ class HomeView extends StatelessWidget {
                   Navigator.pushNamed(context, StartMenu.hilfenummern.$2),
             ),
 
-            const SizedBox(height: 15),
+            const SizedBox(height: 20),
             _WideButton(
               label: 'Anonyme Hilfestellen',
               onPressed: () => Navigator.pushNamed(
@@ -92,7 +92,7 @@ class _WideButton extends StatelessWidget {
       height: 48,
       child: FilledButton(
         style: FilledButton.styleFrom(
-          backgroundColor: kDark,
+          backgroundColor:yanaPurple,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         ),
         onPressed: onPressed,
