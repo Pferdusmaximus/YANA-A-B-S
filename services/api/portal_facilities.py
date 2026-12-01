@@ -129,7 +129,7 @@ def list_facilities(request: Request):
                     )
                 )
                 ORDER BY h.name ASC
-                LIMIT 100
+                LIMIT 500
                 """,
                 (account["role"], account["account_id"]),
             )
