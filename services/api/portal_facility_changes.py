@@ -186,6 +186,7 @@ def save_change(
     postcode: str = Form(""),
     city: str = Form(""),
     geocode_token: str = Form(""),
+    clear_address: str = Form(""),
     mode: str = Form(...),
     submitted_csrf: str = Form(..., alias="csrf_token"),
 ):
@@ -221,6 +222,7 @@ def save_change(
                 )
                 loc = resolve_edited_location(
                     **inputs, geocode_token=geocode_token,
+                    clear_address=(clear_address == "yes"),
                     facility_type=proposed["facility_type"] or "",
                     category_id=proposed["category_id"],
                     account_id=account["account_id"], facility_id=facility_id,

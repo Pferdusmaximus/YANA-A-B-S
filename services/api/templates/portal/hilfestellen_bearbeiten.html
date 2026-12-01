@@ -19,7 +19,7 @@
             <input type="hidden" name="geocode_token" id="geocode_token" value="">
 
             <label for="name">Name der Hilfestelle</label>
-            <input type="text" id="name" name="name" value="{{ facility.name }}" maxlength="100" required>
+            <input type="text" id="name" name="name" value="{{ facility.name }}" maxlength="150" required>
 
             <label for="facility_type">Art der Einrichtung (optional)</label>
             <input type="text" id="facility_type" name="facility_type" value="{{ facility.facility_type or '' }}" maxlength="50">
@@ -72,7 +72,11 @@
                                autocomplete="address-level2" value="{{ address_inputs.city }}">
                     </div>
                 </div>
-                <p class="yana-address-help">Sind alle vier Felder leer, bleibt eine bereits gespeicherte Anschrift erhalten. Ändert sich die Anschrift ohne neue Standortermittlung, werden alte Koordinaten entfernt.</p>
+                <p class="yana-address-help">Die Anschrift ist optional. Sind alle vier Felder leer, bleibt eine bereits gespeicherte Anschrift erhalten. Zum Entfernen bitte ausdrücklich die Option unten auswählen. Ändert sich die Anschrift ohne neue Standortermittlung, werden alte Koordinaten entfernt.</p>
+                <label class="yana-check-row" for="clear_address">
+                    <input type="checkbox" name="clear_address" id="clear_address" value="yes">
+                    <span>Gespeicherte Anschrift und GPS-Koordinaten vollständig entfernen</span>
+                </label>
                 <label for="country_display">Land</label>
                 <input id="country_display" type="text" value="Deutschland" disabled>
                 <div class="yana-geocode-box">
