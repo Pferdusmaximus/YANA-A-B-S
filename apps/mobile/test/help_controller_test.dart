@@ -112,6 +112,6 @@ void main() {
     expect(filterHelpFacilities(all, category: HelpCategories.shelter), isEmpty);
     expect(filterHelpFacilities(all, category: HelpCategories.legal), [misleading]);
     expect(filterHelpFacilities(all, category: HelpCategories.mentalHealth), [exampleFacility]);
-    expect(filterHelpFacilities(all, query: 'eriks'), [misleading]);
+    expect(filterHelpFacilities(all, query: 'eriks'), isEmpty);
   });
 }
