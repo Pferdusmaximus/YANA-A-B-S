@@ -1,4 +1,4 @@
-"""Neue YANA-Testhilfestelle anlegen; optional nur oeffentliche Adressen geocodieren."""
+"""Neue Hilfestellen anlegen; nur nicht-vertrauliche Anschriften geocodieren."""
 
 from pathlib import Path
 from fastapi import APIRouter, Form, HTTPException, Request
@@ -42,11 +42,20 @@ def validate(values, categories, account_id):
         email=values["email"], opening_hours=values["opening_hours"],
         website=values["website"], categories=categories,
     )
-    fields = normalize_address(
+    address_values = (
         values["street"], values["housenumber"],
         values["postcode"], values["city"],
     )
+    has_address = any(str(value or "").strip() for value in address_values)
     token = (values["geocode_token"] or "").strip()
+    if not has_address:
+        if token:
+            raise ValueError("Ohne Anschrift ist keine Standortbestätigung zulässig.")
+        return {**cleaned, "address": None, "latitude": None, "longitude": None}
+
+    # Sobald eines der vier Felder ausgefüllt ist, ist eine vollständige
+    # Hausanschrift notwendig. Geoapify darf unvollständige Angaben nicht erhalten.
+    fields = normalize_address(*address_values)
     allowed = type_and_category_allow_location(cleaned["facility_type"], cleaned["category_id"])
     if token and not allowed:
         raise ValueError("Für diese Kategorie oder Einrichtungsart darf kein externer Standort übernommen werden.")

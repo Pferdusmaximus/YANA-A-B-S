@@ -131,22 +131,6 @@ def change_facility_status(
                     )
                 )
 
-            # Solange keine vollständige Prüfung
-            # echter Einrichtungen implementiert ist,
-            # nur fiktive Testeinträge veröffentlichen.
-            if new_status == "published":
-                if not facility["name"].casefold().startswith(
-                    "yana test"
-                ):
-                    raise HTTPException(
-                        status_code=422,
-                        detail=(
-                            "Aktuell dürfen nur "
-                            "YANA-Testeinträge "
-                            "veröffentlicht werden."
-                        )
-                    )
-
             if new_status in ("pending_review", "published"):
                 cur.execute(
                     "SELECT name FROM public.kategorie WHERE category_id = %s",

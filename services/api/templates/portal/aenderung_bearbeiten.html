@@ -37,7 +37,7 @@
             <input type="hidden" name="geocode_token" id="geocode_token" value="">
 
             <label for="change-name">Name der Hilfestelle</label>
-            <input id="change-name" name="name" required maxlength="100" value="{{ values.name or '' }}" {% if not editable %}disabled{% endif %}>
+            <input id="change-name" name="name" required maxlength="150" value="{{ values.name or '' }}" {% if not editable %}disabled{% endif %}>
 
             <label for="facility_type">Art der Einrichtung (optional)</label>
             <input id="facility_type" name="facility_type" maxlength="50" value="{{ values.facility_type or '' }}" {% if not editable %}disabled{% endif %}>
@@ -88,7 +88,13 @@
                         <input id="city" name="city" maxlength="90" value="{{ address_inputs.city }}" {% if not editable %}disabled{% endif %}>
                     </div>
                 </div>
-                <p class="yana-address-help">Bei einer älteren, nicht aufteilbaren Anschrift können alle vier Felder leer bleiben, um den bisherigen Wert zu erhalten.</p>
+                <p class="yana-address-help">Die Anschrift ist optional. Bei einer älteren, nicht aufteilbaren Anschrift können alle vier Felder leer bleiben, um den bisherigen Wert zu erhalten.</p>
+                {% if editable %}
+                    <label class="yana-check-row" for="clear_address">
+                        <input type="checkbox" name="clear_address" id="clear_address" value="yes">
+                        <span>Gespeicherte Anschrift und GPS-Koordinaten vollständig entfernen (als Änderungsantrag)</span>
+                    </label>
+                {% endif %}
                 <label for="country_display">Land</label>
                 <input id="country_display" type="text" value="Deutschland" disabled>
 
@@ -142,7 +148,7 @@
             <button type="submit" class="yana-change-text-button">Entwurf verwerfen</button>
         </form>
     {% endif %}
-    <p class="yana-change-footnote">Während der Testphase bleiben nur fiktive „YANA Test“-Einträge zugelassen. Standortänderungen benötigen eine gesonderte Prüfung.</p>
+    <p class="yana-change-footnote">Standortänderungen benötigen eine gesonderte Prüfung. Die Veröffentlichung genauer Standorte von Frauenhäusern ist ausgeschlossen.</p>
 </main>
 <script src="/static/js/yana-geocoding.js?v=20261201-categories-v1" defer></script>
 {% endblock %}

@@ -92,12 +92,10 @@ def normalize_website(value):
 
 
 def validated_facility_fields(*, name, facility_type, category_id, phone, email,
-                              opening_hours, website, categories, test_only=True):
+                              opening_hours, website, categories):
     name = (name or "").strip()
-    if not name or len(name) > 100:
-        raise ValueError("Name ist erforderlich (maximal 100 Zeichen).")
-    if test_only and not name.casefold().startswith("yana test"):
-        raise ValueError("Aktuell nur fiktive YANA-Testeinträge anlegen oder bearbeiten.")
+    if not name or len(name) > 150:
+        raise ValueError("Name ist erforderlich (maximal 150 Zeichen).")
     type_value = normalize_facility_type(facility_type)
     cat_value = validate_category(category_id, categories)
     phone = (phone or "").strip() or None

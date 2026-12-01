@@ -26,6 +26,7 @@ def resolve_edited_location(
     *, street, housenumber, postcode, city, geocode_token,
     facility_type, account_id, facility_id, previous_address,
     previous_latitude, previous_longitude, type_allowed, category_id=None,
+    clear_address=False,
 ):
     """Unveraenderte Position behalten; geaenderte ohne Bestaetigung ohne GPS.
 
@@ -35,6 +36,10 @@ def resolve_edited_location(
     fields = dict(street=street, housenumber=housenumber, postcode=postcode, city=city)
     provided = any(str(value).strip() for value in fields.values())
     token = (geocode_token or "").strip()
+    if clear_address:
+        # Explizite Löschentscheidung hat Vorrang vor ausgefüllten Eingabefeldern
+        # und einem eventuell noch vorhandenen Geocoding-Token.
+        return {"address": None, "latitude": None, "longitude": None}
     if token and not type_allowed:
         raise ValueError("Diese Einrichtungsart darf nicht extern geocodiert werden.")
     if not provided:

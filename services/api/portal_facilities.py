@@ -273,6 +273,7 @@ def save_facility(
     postcode: str = Form(""),
     city: str = Form(""),
     geocode_token: str = Form(""),
+    clear_address: str = Form(""),
     submitted_csrf: str = Form(..., alias="csrf_token"),
 ):
     account = get_staff_account(request)
@@ -304,6 +305,7 @@ def save_facility(
                 try:
                     location = resolve_edited_location(
                         **address_inputs, geocode_token=geocode_token,
+                        clear_address=(clear_address == "yes"),
                         facility_type=new_data["facility_type"] or "",
                         category_id=new_data["category_id"],
                         account_id=account["account_id"], facility_id=facility_id,

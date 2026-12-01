@@ -7,7 +7,7 @@
     <p>Erfasse eine neue Hilfestelle. Die Koordinaten werden bei geeigneten Einrichtungen automatisch ermittelt.</p>
 
     <div class="edit-container">
-        <p class="edit-warning">Entwicklungsphase: Nur fiktive YANA-Testeinträge erfassen. Keine echten Adressen vertraulicher Einrichtungen verwenden.</p>
+        <p class="edit-warning">Hilfestellen werden zunächst als Entwurf gespeichert. Vertrauliche Anschriften von Frauenhäusern und Schutzunterkünften nicht eingeben oder extern prüfen.</p>
         {% if error %}<div class="edit-error" role="alert">{{ error }}</div>{% endif %}
 
         <form id="new-facility-form" method="post" action="/portal/hilfestellen/neu" class="edit-form">
@@ -16,7 +16,7 @@
 
             <label for="name">Name der Hilfestelle *</label>
             <input type="text" id="name" name="name" value="{{ values.get('name', '') }}"
-                   maxlength="150" placeholder="YANA Test Beratungsstelle" required>
+                   maxlength="150" placeholder="Name der Hilfestelle" required>
 
             <label for="facility_type">Art der Einrichtung (optional)</label>
             <input type="text" id="facility_type" name="facility_type"
@@ -34,31 +34,31 @@
             <section class="yana-address-section" aria-labelledby="address-heading">
                 <div class="yana-address-section-heading">
                     <h2 id="address-heading">Anschrift</h2>
-                    <p>Bitte eine normale Postadresse eintragen. Breitengrad und Längengrad müssen nicht manuell ermittelt werden.</p>
+                    <p>Die Anschrift ist optional. Sind keine Adressdaten vorhanden, alle vier Felder leer lassen. Bei einer eingegebenen Adresse bitte alle vier Felder vollständig ausfüllen.</p>
                 </div>
                 <div class="edit-grid yana-address-street-grid">
                     <div>
-                        <label for="street">Straße *</label>
+                        <label for="street">Straße (optional)</label>
                         <input id="street" name="street" type="text" maxlength="100" autocomplete="address-line1"
-                               value="{{ values.get('street', '') }}" placeholder="Musterstraße" required>
+                               value="{{ values.get('street', '') }}" placeholder="Musterstraße">
                     </div>
                     <div>
-                        <label for="housenumber">Hausnummer *</label>
+                        <label for="housenumber">Hausnummer (optional)</label>
                         <input id="housenumber" name="housenumber" type="text" maxlength="12"
-                               value="{{ values.get('housenumber', '') }}" placeholder="12a" required>
+                               value="{{ values.get('housenumber', '') }}" placeholder="12a">
                     </div>
                 </div>
                 <div class="edit-grid">
                     <div>
-                        <label for="postcode">Postleitzahl *</label>
+                        <label for="postcode">Postleitzahl (optional)</label>
                         <input id="postcode" name="postcode" type="text" inputmode="numeric" pattern="[0-9]{5}"
                                maxlength="5" autocomplete="postal-code" value="{{ values.get('postcode', '') }}"
-                               placeholder="93047" required>
+                               placeholder="93047">
                     </div>
                     <div>
-                        <label for="city">Ort *</label>
+                        <label for="city">Ort (optional)</label>
                         <input id="city" name="city" type="text" maxlength="90" autocomplete="address-level2"
-                               value="{{ values.get('city', '') }}" placeholder="Regensburg" required>
+                               value="{{ values.get('city', '') }}" placeholder="Regensburg">
                     </div>
                 </div>
                 <label for="country_display">Land</label>
