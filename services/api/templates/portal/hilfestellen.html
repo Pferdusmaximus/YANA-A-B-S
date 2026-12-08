@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}
@@ -32,222 +31,308 @@ YANA – Hilfestellenverwaltung
     </div>
 
     {% if account.role == "admin" %}
-        <p><a href="/portal/aenderungen" class="facility-edit-link">Änderungsanträge prüfen</a></p>
-        {% endif %}
+        <p>
+            <a href="/portal/aenderungen" class="facility-edit-link">
+                Änderungsanträge prüfen
+            </a>
+        </p>
+    {% endif %}
 
-        <div class="facility-overview">
+    <div class="facility-overview">
 
         <h2>
             Vorhandene Hilfestellen
-            ({{ facilities | length }})
+            ({{ total }})
         </h2>
+
+        <!-- Suche wird im Backend auf ALLE berechtigten Einträge angewendet. -->
+        <form
+            method="get"
+            action="/portal/hilfestellen"
+            role="search"
+            style="display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 20px 0;"
+        >
+            <div style="flex: 1; min-width: 220px;">
+                <label for="facility-search" style="display: block; margin-bottom: 6px;">
+                    Hilfestelle suchen
+                </label>
+                <input
+                    id="facility-search"
+                    type="search"
+                    name="q"
+                    maxlength="100"
+                    value="{{ search_query }}"
+                    placeholder="Name, Kategorie, Typ, ID, Telefon oder E-Mail"
+                    style="box-sizing: border-box; width: 100%; padding: 10px;"
+                >
+            </div>
+
+            <button type="submit" class="action-button">
+                Suchen
+            </button>
+
+            {% if search_query %}
+                <a href="/portal/hilfestellen" class="facility-edit-link">
+                    Suche zurücksetzen
+                </a>
+            {% endif %}
+        </form>
+
+        {% if total > 0 %}
+        <p aria-live="polite">
+                Einträge {{ start_index }}–{{ end_index }} von {{ total }}
+                {% if search_query %}Suchtreffern{% else %}Hilfestellen{% endif %}
+                {% if total_pages > 1 %}
+                    · Seite {{ page }} von {{ total_pages }}
+                {% endif %}
+        </p>
+        {% endif %}
 
         {% if facilities %}
 
-        <div class="facility-table-wrapper">
+            <div class="facility-table-wrapper">
 
-            <table class="facility-table">
+                <table class="facility-table">
 
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Typ</th>
-                        <th>Kategorie</th>
-                        <th>Status</th>
-                        <th>Telefon</th>
-                        <th>Aktionen</th>
-                    </tr>
-                </thead>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Typ</th>
+                            <th>Kategorie</th>
+                            <th>Status</th>
+                            <th>Telefon</th>
+                            <th>Aktionen</th>
+                        </tr>
+                    </thead>
 
-                <tbody>
+                    <tbody>
 
-                {% for facility in facilities %}
+                        {% for facility in facilities %}
 
-                <tr>
+                        <tr>
 
-                    <td>
-                        {{ facility.facility_id }}
-                    </td>
+                            <td>
+                                {{ facility.facility_id }}
+                            </td>
 
-                    <td>
-                        <strong>
-                            {{ facility.name }}
-                        </strong>
-                    </td>
+                            <td>
+                                <strong>
+                                    {{ facility.name }}
+                                </strong>
+                            </td>
 
-                    <td>
-                        {{ facility.facility_type or "–" }}
-                    </td>
+                            <td>
+                                {{ facility.facility_type or "–" }}
+                            </td>
 
-                    <td>
-                        {{ facility.category_name or "–" }}
-                    </td>
+                            <td>
+                                {{ facility.category_name or "–" }}
+                            </td>
 
-                    <td>
+                            <td>
+                                {% if facility.publication_status == "published" %}
 
-                        {% if facility.publication_status == "published" %}
-
-                            <span class="status-published">
-                                Veröffentlicht
-                            </span>
-
-                        {% elif facility.publication_status == "pending_review" %}
-
-                            <span class="status-review">
-                                In Prüfung
-                            </span>
-
-                        {% else %}
-
-                            <span class="status-draft">
-                                Entwurf
-                            </span>
-
-                        {% endif %}
-
-                    </td>
-
-                    <td>
-                        {{ facility.phone or "–" }}
-                    </td>
-
-                    <td>
-
-                        <div class="facility-actions">
-                            {% if facility.publication_status == "published" %}
-                                <a href="/portal/hilfestellen/{{ facility.facility_id }}/aenderung"
-                                   class="facility-edit-link">Änderung vorschlagen</a>
-                            {% endif %}
-
-                            {% if facility.publication_status == "draft" %}
-
-                                <a
-                                    href="/portal/hilfestellen/{{ facility.facility_id }}/edit"
-                                    class="facility-edit-link"
-                                >
-                                    Bearbeiten
-                                </a>
-
-                                <form
-                                    method="post"
-                                    action="/portal/hilfestellen/{{ facility.facility_id }}/status/submit"
-                                >
-                                    <input
-                                        type="hidden"
-                                        name="csrf_token"
-                                        value="{{ csrf_token }}"
-                                    >
-
-                                    <button
-                                        type="submit"
-                                        class="action-button action-submit"
-                                    >
-                                        Zur Prüfung einreichen
-                                    </button>
-                                </form>
-
-                            {% elif facility.publication_status == "pending_review" %}
-
-                                {% if account.role == "admin" %}
-
-                                    <form
-                                        method="post"
-                                        action="/portal/hilfestellen/{{ facility.facility_id }}/status/approve"
-                                    >
-                                        <input
-                                            type="hidden"
-                                            name="csrf_token"
-                                            value="{{ csrf_token }}"
-                                        >
-
-                                        <button
-                                            type="submit"
-                                            class="action-button action-approve"
-                                        >
-                                            Freigeben
-                                        </button>
-                                    </form>
-
-                                    <form
-                                        method="post"
-                                        action="/portal/hilfestellen/{{ facility.facility_id }}/status/reject"
-                                    >
-                                        <input
-                                            type="hidden"
-                                            name="csrf_token"
-                                            value="{{ csrf_token }}"
-                                        >
-
-                                        <button
-                                            type="submit"
-                                            class="action-button action-reject"
-                                        >
-                                            Zurückweisen
-                                        </button>
-                                    </form>
-
-                                {% else %}
-
-                                    <span class="action-info">
-                                        Wartet auf Freigabe
-                                    </span>
-
-                                {% endif %}
-
-                            {% elif facility.publication_status == "published" %}
-
-                                {% if account.role == "admin" %}
-
-                                    <form
-                                        method="post"
-                                        action="/portal/hilfestellen/{{ facility.facility_id }}/status/unpublish"
-                                        onsubmit="return confirm('Veröffentlichung wirklich zurücknehmen?');"
-                                    >
-                                        <input
-                                            type="hidden"
-                                            name="csrf_token"
-                                            value="{{ csrf_token }}"
-                                        >
-
-                                        <button
-                                            type="submit"
-                                            class="action-button action-unpublish"
-                                        >
-                                            Veröffentlichung zurücknehmen
-                                        </button>
-                                    </form>
-
-                                {% else %}
-
-                                    <span class="action-info">
+                                    <span class="status-published">
                                         Veröffentlicht
                                     </span>
 
+                                {% elif facility.publication_status == "pending_review" %}
+
+                                    <span class="status-review">
+                                        In Prüfung
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="status-draft">
+                                        Entwurf
+                                    </span>
+
                                 {% endif %}
+                            </td>
 
-                            {% endif %}
+                            <td>
+                                {{ facility.phone or "–" }}
+                            </td>
 
-                        </div>
+                            <td>
+                                <div class="facility-actions">
+                                    {% if facility.publication_status == "published" %}
+                                        <a href="/portal/hilfestellen/{{ facility.facility_id }}/aenderung"
+                                           class="facility-edit-link">Änderung vorschlagen</a>
+                                    {% endif %}
 
-                    </td>
+                                    {% if facility.publication_status == "draft" %}
 
-                </tr>
+                                        <a
+                                            href="/portal/hilfestellen/{{ facility.facility_id }}/edit"
+                                            class="facility-edit-link"
+                                        >
+                                            Bearbeiten
+                                        </a>
 
-                {% endfor %}
+                                        <form
+                                            method="post"
+                                            action="/portal/hilfestellen/{{ facility.facility_id }}/status/submit"
+                                        >
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="{{ csrf_token }}"
+                                            >
 
-                </tbody>
+                                            <button
+                                                type="submit"
+                                                class="action-button action-submit"
+                                            >
+                                                Zur Prüfung einreichen
+                                            </button>
+                                        </form>
 
-            </table>
+                                    {% elif facility.publication_status == "pending_review" %}
 
-        </div>
+                                        {% if account.role == "admin" %}
+
+                                            <form
+                                                method="post"
+                                                action="/portal/hilfestellen/{{ facility.facility_id }}/status/approve"
+                                            >
+                                                <input
+                                                    type="hidden"
+                                                    name="csrf_token"
+                                                    value="{{ csrf_token }}"
+                                                >
+
+                                                <button
+                                                    type="submit"
+                                                    class="action-button action-approve"
+                                                >
+                                                    Freigeben
+                                                </button>
+                                            </form>
+
+                                            <form
+                                                method="post"
+                                                action="/portal/hilfestellen/{{ facility.facility_id }}/status/reject"
+                                            >
+                                                <input
+                                                    type="hidden"
+                                                    name="csrf_token"
+                                                    value="{{ csrf_token }}"
+                                                >
+
+                                                <button
+                                                    type="submit"
+                                                    class="action-button action-reject"
+                                                >
+                                                    Zurückweisen
+                                                </button>
+                                            </form>
+
+                                        {% else %}
+
+                                            <span class="action-info">
+                                                Wartet auf Freigabe
+                                            </span>
+
+                                        {% endif %}
+
+                                    {% elif facility.publication_status == "published" %}
+
+                                        {% if account.role == "admin" %}
+
+                                            <form
+                                                method="post"
+                                                action="/portal/hilfestellen/{{ facility.facility_id }}/status/unpublish"
+                                                onsubmit="return confirm('Veröffentlichung wirklich zurücknehmen?');"
+                                            >
+                                                <input
+                                                    type="hidden"
+                                                    name="csrf_token"
+                                                    value="{{ csrf_token }}"
+                                                >
+
+                                                <button
+                                                    type="submit"
+                                                    class="action-button action-unpublish"
+                                                >
+                                                    Veröffentlichung zurücknehmen
+                                                </button>
+                                            </form>
+
+                                        {% else %}
+
+                                            <span class="action-info">
+                                                Veröffentlicht
+                                            </span>
+
+                                        {% endif %}
+
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
 
         {% else %}
 
-        <p>
-            Es sind noch keine Hilfestellen vorhanden.
-        </p>
+            <p>
+                {% if search_query %}
+                    Keine passenden Hilfestellen gefunden.
+                    Versuche einen anderen Suchbegriff oder setze die Suche zurück.
+                {% else %}
+                    Es sind noch keine Hilfestellen vorhanden.
+                {% endif %}
+            </p>
 
+        {% endif %}
+
+        <!-- Navigation berücksichtigt den aktuellen Suchbegriff. -->
+        {% if total_pages > 1 %}
+            <nav
+                aria-label="Seitennavigation der Hilfestellen"
+                style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin: 24px 0;"
+            >
+                {% if prev_url %}
+                    <a href="{{ prev_url }}" class="facility-edit-link">
+                        ← Zurück
+                    </a>
+                {% endif %}
+
+                {% for item in page_links %}
+                    {% if item.number == page %}
+                        <span
+                            aria-current="page"
+                            style="padding: 8px 12px; border: 1px solid currentColor; border-radius: 6px; font-weight: bold;"
+                        >
+                            {{ item.number }}
+                        </span>
+                    {% else %}
+                        <a
+                            href="{{ item.url }}"
+                            class="facility-edit-link"
+                            aria-label="Seite {{ item.number }} öffnen"
+                            style="padding: 8px 12px;"
+                        >
+                            {{ item.number }}
+                        </a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if next_url %}
+                    <a href="{{ next_url }}" class="facility-edit-link">
+                        Weiter →
+                    </a>
+                {% endif %}
+            </nav>
         {% endif %}
 
     </div>
