@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../einstellungen.dart';
+import '../features/help/logic/help_filter.dart';
 import '../frauenhaus.dart';
 import '../hilfestellen.dart';
-import '../hilfsnummern.dart';
 import '../menu_ansicht.dart';
 import '../psychische_hs.dart';
 import '../rechtliche_hs.dart';
@@ -23,11 +23,14 @@ class HilfeApp extends StatelessWidget {
       initialRoute: initialRoute,
       routes: {
         '/': (_) => const HomeShell(),
-        StartMenu.hilfenummern.$2: (_) =>
-            HilfsnummernScreen(info: StartMenu.hilfenummern.$3),
-        StartMenu.anonymeHilfestellen.$2: (_) => HelpFacilityScreen(
-          title: StartMenu.anonymeHilfestellen.$1,
-          info: StartMenu.anonymeHilfestellen.$3,
+        StartMenu.hilfetelefon.$2: (_) => HelpFacilityScreen(
+          title: StartMenu.hilfetelefon.$1,
+          info: StartMenu.hilfetelefon.$3,
+          onlyCategory: HelpCategories.hotline,
+        ),
+        StartMenu.alleHilfestellen.$2: (_) => HelpFacilityScreen(
+          title: StartMenu.alleHilfestellen.$1,
+          info: StartMenu.alleHilfestellen.$3,
         ),
         '/frauenhaeuser': (_) => const FrauenhausScreen(),
         '/psychische-unterstuetzung': (_) => const PsychischeHilfeScreen(),

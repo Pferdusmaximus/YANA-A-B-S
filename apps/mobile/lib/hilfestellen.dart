@@ -32,7 +32,6 @@ class _HelpFacilityScreenState extends State<HelpFacilityScreen> {
   late Future<List<HelpFacility>> _future;
 
   String _query = '';
-  String _selectedCategory = HelpCategories.all;
 
   @override
   void initState() {
@@ -177,11 +176,9 @@ class _HelpFacilityScreenState extends State<HelpFacilityScreen> {
                   return const Center(child: Text('Keine Einträge vorhanden.'));
                 }
 
-                final activeCategory =
-                    widget.onlyCategory ?? _selectedCategory;
                 final filtered = filterHelpFacilities(
                   all,
-                  category: activeCategory,
+                  category: widget.onlyCategory ?? HelpCategories.all,
                   query: _query,
                 );
 
@@ -208,35 +205,6 @@ class _HelpFacilityScreenState extends State<HelpFacilityScreen> {
                         ),
                       ),
                     ),
-                    if (widget.onlyCategory == null)
-                      SizedBox(
-                        height: 44,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: HelpCategories.filters.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 8),
-                          itemBuilder: (_, index) {
-                            final category = HelpCategories.filters[index];
-                            final selected = category == _selectedCategory;
-                            return ChoiceChip(
-                              label: Text(category),
-                              selected: selected,
-                              showCheckmark: false,
-                              selectedColor: yanaPurple,
-                              backgroundColor: yanaLight,
-                              side: BorderSide.none,
-                              labelStyle: TextStyle(
-                                color: selected ? Colors.white : yanaPurple,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              onSelected: (_) => setState(
-                                () => _selectedCategory = category,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
                     Expanded(
                       child: filtered.isEmpty
                           ? const Center(

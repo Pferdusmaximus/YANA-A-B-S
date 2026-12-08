@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 
 import 'app/app_theme.dart';
 import 'core/utils/phone_launcher.dart';
-import 'menu_ansicht.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
+
+  // Quick Calls: (Beschriftung, Telefonnummer)
+  static const _quickCalls = <(String, String)>[
+    ('Hilfetelefon Gewalt gegen Frauen', '116016'),
+    ('Hilfetelefon Sexueller Missbrauch', '08002255530'),
+    ('Männerhilfetelefon', '08001239900'),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -33,21 +39,14 @@ class HomeView extends StatelessWidget {
                 child: const Text('Notfall'),
               ),
             ),
-            const SizedBox(height: 80),
-            _WideButton(
-              label: 'Hilfsnummern',
-              onPressed: () =>
-                  Navigator.pushNamed(context, StartMenu.hilfenummern.$2),
-            ),
-
-            const SizedBox(height: 20),
-            _WideButton(
-              label: 'Anonyme Hilfestellen',
-              onPressed: () => Navigator.pushNamed(
-                context,
-                StartMenu.anonymeHilfestellen.$2,
+            const SizedBox(height: 50),
+            for (final (label, number) in _quickCalls) ...[
+              _WideButton(
+                label: label,
+                onPressed: () => callNumber(number),
               ),
-            ),
+              const SizedBox(height: 15),
+            ],
           ],
         ),
       ),

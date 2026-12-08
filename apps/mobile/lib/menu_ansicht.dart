@@ -7,10 +7,10 @@ class StartMenu extends StatelessWidget {
 
   // (Titel, Endpoint, Allgemeine Informationen)
   // Öffentlich, damit die Homeansicht dieselben Einträge öffnen kann.
-  static const hilfenummern = (
-    'Hilfsnummern',
-    '/hilfenummern',
-    'Hilfenummern sind Telefonnummern, unter denen du schnell und meist '
+  static const hilfetelefon = (
+    'Hilfetelefon',
+    '/hilfetelefon',
+    'Hilfetelefone sind Telefonnummern, unter denen du schnell und meist '
         'kostenlos mit geschulten Beraterinnen und Beratern sprechen kannst.\n\n'
         'Wofür kann ich sie nutzen?\n'
         '• Wenn du akut Hilfe, Rat oder einfach jemanden zum Reden brauchst\n'
@@ -20,22 +20,23 @@ class StartMenu extends StatelessWidget {
         'wähle bitte immer den Notruf 110 oder 112.',
   );
 
-  static const anonymeHilfestellen = (
-    'Anonyme Hilfestellen',
-    '/anonyme-hilfestellen',
-    'Anonyme Hilfestellen sind Beratungsangebote, bei denen du deinen Namen '
-        'nicht nennen musst. Was du erzählst, bleibt vertraulich.\n\n'
+  static const alleHilfestellen = (
+    'Alle Hilfestellen',
+    '/alle-hilfestellen',
+    'Hier findest du alle Hilfestellen der App auf einen Blick – von '
+        'Hilfetelefonen über Frauenhäuser bis zu psychischer und rechtlicher '
+        'Unterstützung.\n\n'
         'Wofür kann ich sie nutzen?\n'
-        '• Wenn du Hilfe suchst, aber (noch) nicht erkannt werden möchtest\n'
-        '• Um deine Situation erst einmal unverbindlich zu schildern\n'
-        '• Für Beratung per Telefon, Chat, E-Mail oder persönlich vor Ort\n\n'
-        'Du entscheidest selbst, wie viel du erzählst und ob weitere '
-        'Schritte folgen sollen.',
+        '• Wenn du nicht genau weißt, welche Art von Hilfe du brauchst\n'
+        '• Um gezielt nach einem Namen, Ort oder Thema zu suchen\n'
+        '• Um Kontaktdaten wie Telefon, E-Mail oder Website schnell zu finden\n\n'
+        'Viele Angebote sind kostenlos, vertraulich und auf Wunsch auch '
+        'anonym. In akuter Gefahr wähle bitte immer den Notruf 110 oder 112.',
   );
 
   static const _entries = <(String, String, String)>[
-    hilfenummern,
-    anonymeHilfestellen,
+    alleHilfestellen,
+    hilfetelefon,
     (
       'Frauenhäuser',
       '/frauenhaeuser',
