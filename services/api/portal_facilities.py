@@ -1,5 +1,6 @@
 import re
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import (
     APIRouter,
@@ -91,8 +92,7 @@ def edit_template(
     "/hilfestellen",
     response_class=HTMLResponse,
 )
-def list_facilities(request: Request):
-
+def list_facilities(request: Request, page: int = 1, q: str = ""):
     account = get_staff_account(request)
 
     if account is None:
@@ -101,8 +101,52 @@ def list_facilities(request: Request):
             status_code=303,
         )
 
+    # Suche auf alle berechtigten Hilfestellen anwenden,
+    # erst danach die Ergebnisse in 50er-Seiten unterteilen.
+    page_size = 50
+    search_query = q.strip()[:100]
+
+    from_where = """
+        FROM public.hilfestelle AS h
+        LEFT JOIN public.kategorie AS k
+            ON k.category_id = h.category_id
+        WHERE (
+            %s = 'admin'
+            OR EXISTS (
+                SELECT 1
+                FROM public.portal_facility_assignment AS pfa
+                WHERE pfa.account_id = %s
+                  AND pfa.facility_id = h.facility_id
+            )
+        )
+        AND (
+            %s = ''
+            OR POSITION(LOWER(%s) IN LOWER(COALESCE(h.name, ''))) > 0
+            OR POSITION(LOWER(%s) IN LOWER(COALESCE(h.facility_type, ''))) > 0
+            OR POSITION(LOWER(%s) IN LOWER(COALESCE(k.name, ''))) > 0
+            OR POSITION(LOWER(%s) IN LOWER(COALESCE(h.phone, ''))) > 0
+            OR POSITION(LOWER(%s) IN LOWER(COALESCE(h.email, ''))) > 0
+            OR POSITION(LOWER(%s) IN h.facility_id::text) > 0
+        )
+    """
+    params = (
+        account["role"],
+        account["account_id"],
+        *(search_query for _ in range(7)),
+    )
+
     with get_connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
+            # Die Anzahl aller Treffer (nicht nur dieser Seite) ermitteln.
+            cur.execute(
+                "SELECT COUNT(*) AS total " + from_where,
+                params,
+            )
+            total = cur.fetchone()["total"]
+            total_pages = max(1, (total + page_size - 1) // page_size)
+            page = max(1, min(page, total_pages))
+            offset = (page - 1) * page_size
+
             cur.execute(
                 """
                 SELECT
@@ -116,25 +160,30 @@ def list_facilities(request: Request):
                     h.opening_hours,
                     h.website,
                     k.name AS category_name
-                FROM public.hilfestelle AS h
-                LEFT JOIN public.kategorie AS k
-                    ON h.category_id = k.category_id
-                WHERE (
-                    %s = 'admin'
-                    OR EXISTS (
-                        SELECT 1
-                        FROM public.portal_facility_assignment AS pfa
-                        WHERE pfa.account_id = %s
-                          AND pfa.facility_id = h.facility_id
-                    )
-                )
-                ORDER BY h.name ASC
-                LIMIT 100
+                """
+                + from_where
+                + """
+                ORDER BY h.name ASC, h.facility_id ASC
+                LIMIT %s OFFSET %s
                 """,
-                (account["role"], account["account_id"]),
+                (*params, page_size, offset),
             )
-
             facilities = cur.fetchall()
+
+    # Den Suchbegriff beim Wechsel zur naechsten Seite behalten.
+    def page_url(page_number):
+        query = {"page": page_number}
+        if search_query:
+            query["q"] = search_query
+        return "/portal/hilfestellen?" + urlencode(query)
+
+    page_links = [
+        {"number": number, "url": page_url(number)}
+        for number in range(
+            max(1, page - 2),
+            min(total_pages, page + 2) + 1,
+        )
+    ]
 
     return templates.TemplateResponse(
         request=request,
@@ -143,6 +192,17 @@ def list_facilities(request: Request):
             "account": account,
             "facilities": facilities,
             "csrf_token": csrf_token(request),
+            "search_query": search_query,
+            "total": total,
+            "page": page,
+            "total_pages": total_pages,
+            "start_index": offset + 1 if total else 0,
+            "end_index": min(offset + page_size, total),
+            "page_links": page_links,
+            "prev_url": page_url(page - 1) if page > 1 else None,
+            "next_url": (
+                page_url(page + 1) if page < total_pages else None
+            ),
         },
         headers={"Cache-Control": "no-store"},
     )

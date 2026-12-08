@@ -2,21 +2,34 @@
 
 **Hilfe finden. Informationen erhalten. In schwierigen Situationen schneller handeln.**
 
-YANA ist ein Schul- und Entwicklungsprojekt für eine mobile Anwendung, die betroffenen Frauen den Zugang zu Notfallkontakten, Hilfestellen und Informationen zur Gewaltprävention erleichtern soll. Neben der Flutter-App gibt es eine öffentliche Informationswebsite und **ein gemeinsames, geschütztes Verwaltungsportal** für das YANA-Team und externe Partnerorganisationen. Die technische Grundlage bilden Flutter/Dart, FastAPI, PostgreSQL und Nginx auf einem IONOS-VPS.
+YANA ist ein Schul- und Entwicklungsprojekt für eine mobile Anwendung, die betroffenen Frauen den Zugang zu Notfallkontakten, Hilfestellen und Informationen zur Gewaltprävention erleichtern soll. Neben der Flutter-App gibt es eine öffentliche Informationswebsite und ein gemeinsames, geschütztes Verwaltungsportal für das YANA-Team und externe Partnerorganisationen. Technische Grundlage sind Flutter/Dart, FastAPI, PostgreSQL und Nginx auf einem IONOS-VPS.
 
-**Dokumentationsstand: 24. November 2026.** Öffentliche Website und Verwaltungsportal laufen auf dem IONOS-VPS im neuen weiß-lila Design. Rollen, Partner-/Accountverwaltung, Freigabe- und Änderungsabläufe sowie die **zweistufige öffentliche Standortfreigabe** wurden für fiktive Daten erfolgreich getestet und im Browser produktiv kontrolliert. **Neu:** Die automatisierte Adresseingabe über Geoapify (Straße, Hausnummer, PLZ und Ort) hat einschließlich echter API-Abfrage, signiertem Bestätigungscode und Speichertests alle Prüfungen in `~/yana-portal-test` bestanden. **Ihr produktives Deployment ist am aktuellen Pause-/Übergabepunkt noch nicht bestätigt.**
+**Dokumentationsstand: 1. Dezember 2026.** Neu gegenüber dem vorherigen Stand vom 24. November: Die bisherigen fiktiven Hilfestellen wurden bereinigt, **223 echte Hilfsangebote** aus vier Excel-Kategorien importiert, geprüft und technisch veröffentlicht. Die öffentliche FastAPI-Schnittstelle `GET /hilfestellen` liefert nach bestätigter Abschlussprüfung alle 223 Einträge. Von diesen sind **153 Frauenhäuser**; ihre `address`-, `latitude`- und `longitude`-Felder bleiben im kontrollierten API-Endpunkt geschützt. [Import- und Veröffentlichungsprotokoll](technik/echtdaten-import-veroeffentlichung.md).
 
-> **Entwicklungs- und Sicherheitshinweis:** YANA ist weiterhin ein Schulprototyp, kein regulärer Notfall- oder Beratungsdienst. `GET /hilfestellen` liefert bei veröffentlichten Einträgen **Adresse und Koordinaten nur nach zusätzlicher Einzel- und Typfreigabe**; andernfalls `null`. Andere Kontaktdaten können weiterhin schutzwürdig sein. Bis zur fachlichen Datenschutzprüfung nur fiktive **„YANA Test“**-Daten verwenden. Im Notfall offizielle Notrufstellen kontaktieren.
+> **Entwicklungs- und Sicherheitshinweis:** YANA bleibt ein Schulprototyp, kein regulärer Notfall- oder Beratungsdienst. **Die tatsächliche Veröffentlichung echter Hilfsangebote ist jetzt erfolgt**, aber sie ist nicht mit einer unabhängigen Freigabe sämtlicher Angaben für einen Realbetrieb gleichzusetzen. Der öffentliche Endpunkt schützt nur bestimmte Standortfelder; auch Namen und Kontaktdaten können schutzwürdig sein. Eine umfassende Fach-/Datenschutzprüfung sämtlicher Endpunkte, betroffener Organisationen und Kontakte ist noch offen. Im Notfall offizielle Notrufstellen kontaktieren.
+
+## Aktueller Datenbestand (01.12.2026)
+
+| Kategorie | `published` |
+|---|---:|
+| Frauenhaus | 153 |
+| Psychische Hilfe | 37 |
+| Hilfetelefon | 21 |
+| Rechtliche Hilfe | 12 |
+| **Gesamt** | **223** |
+
+Die Bereinigung, der Import und die Freigabe wurden über pgAdmin, Portalansicht und öffentliche JSON-Antwort überprüft. Das Portal hatte zwischenzeitlich eine Anzeigegrenze von 100 Einträgen; dies betraf **nicht** die Anzahl der gespeicherten Einrichtungen und wurde im Projektverlauf behoben.
 
 ## Portal und zentrale Neuerungen
 
 - [Verwaltungsportal benutzen](nutzung/teamportal.md) – gemeinsamer Login und unterschiedliche Funktionen für `admin` und `partner`.
+- [Echtdatenimport und Freigabe 01.12.2026](technik/echtdaten-import-veroeffentlichung.md) – Datenbereinigung, Prüfungen, Kategorien, Einzeltest und Sammelveröffentlichung.
 - [Portalarchitektur und Rollenmodell](technik/teamportal-architektur.md) – ein Portal, Berechtigung pro Einrichtung, Module und Datenfluss.
 - [Partner- und Benutzerverwaltung](technik/teamportal-benutzerverwaltung.md) – Partner erstellen, Hilfestellen zuweisen, Accounts deaktivieren/reaktivieren und Startpasswort zurücksetzen.
-- [Bedienung der Partnerverwaltung](nutzung/partnerverwaltung.md) – Schritt-für-Schritt-Anleitung für Administratoren und Partner.
+- [Bedienung der Partnerverwaltung](nutzung/partnerverwaltung.md) – Anleitung für Administratoren und Partner.
 - [Hilfestellenverwaltung](technik/teamportal-hilfestellen.md) – erfassen, Entwürfe bearbeiten, einreichen und veröffentlichen.
-- [Standortdatenschutz](technik/standort-datenschutz.md) und [Standortfreigaben bedienen](nutzung/standortfreigaben.md) – zweistufige Freigabe von Adresse und Koordinaten.
-- [Adresseingabe mit Geoapify](technik/geocoding.md) – implementiert und in Testumgebung erfolgreich geprüft; Produktivbereitstellung als nächster Schritt.
+- [Standortdatenschutz](technik/standort-datenschutz.md) und [Standortfreigaben bedienen](nutzung/standortfreigaben.md) – zweistufige Freigabe von Adresse und Koordinaten; ausdrücklicher Schutz für Frauenhäuser.
+- [Adresseingabe mit Geoapify](technik/geocoding.md) – am 24.11.2026 in der Testumgebung erfolgreich; **Produktivdeployment der neuen Eingabemaske weiterhin nicht belegt**.
 - [YANA-Designsystem](technik/designsystem.md) – einheitliches Weiß-Lila-Design für bestehende und neue Portalseiten.
 - [Änderungsvorschläge und Freigaben](technik/teamportal-aenderungsfreigabe.md) – veröffentlichte Daten bleiben bis zur Adminentscheidung bestehen.
 - [Datenbank des Portals](technik/teamportal-datenbank.md) – Accounts, Sessions, Zuordnungen, Audit und Änderungsvorschläge.
@@ -33,19 +46,19 @@ YANA ist ein Schul- und Entwicklungsprojekt für eine mobile Anwendung, die betr
 
 ## Nachgewiesener Stand
 
-| Bereich | Stand am 24.11.2026 |
+| Bereich | Ergebnis (Stand 01.12.2026) |
 |---|---|
-| PostgreSQL / FastAPI / HTTPS | Auf dem IONOS-VPS eingerichtet; JSON-GET-Endpunkte erreichbar |
-| Öffentliche Website | Produktiv im weiß-lila Redesign; Teamportal-Zugang oben rechts; App-Download weiterhin ausstehend |
-| Portal-Authentifizierung | Administrator-/Partnerlogin, Session, Logout, CSRF und verpflichtender Passwortwechsel getestet |
-| Partner- und Accountverwaltung | Admin erstellt Partner mit einmaligem Startpasswort; Zuweisen/Entfernen, Deaktivieren/Reaktivieren, Passwort-Reset im E2E-Test geprüft |
-| Hilfestellen | Neue fiktive Einträge anlegen, Entwürfe bearbeiten, Status `draft` / `pending_review` / `published` verwalten |
-| Zugriffsrechte | Admin sieht alle; Partner sieht nur über `portal_facility_assignment` zugewiesene Einträge |
-| Änderungsfreigabe | Veröffentlichung bleibt bei Entwurf und Einreichung unverändert; Änderung erst nach Adminfreigabe |
-| Standortdatenschutz | Produktiv: `published` + `is_location_public` + freigegebene Einrichtungsart; Admin-Tabelle unter `/portal/standorte`, Trigger zum Entzug bei Standortänderungen |
-| Geoapify-Adresseingabe | Externe Geocoding-Anfrage, Validierung, signierter Beleg sowie Speicherung mit/ohne Koordinaten erfolgreich in Testumgebung geprüft; produktives Deployment noch offen |
-| Audit | Datensatz- und Statusänderungen sowie Änderungsanträge protokolliert |
-| Flutter | Modelle, Repositories, Controller und Entwicklungstests vorhanden; App-Oberfläche noch in Arbeit |
-| Reale Beratung / verifizierte Einrichtungen | Noch nicht für den Realbetrieb freigegeben |
+| PostgreSQL / FastAPI / HTTPS | Auf dem IONOS-VPS eingerichtet; öffentliche JSON-Endpunkte erreichbar |
+| Öffentliche Website | Im weiß-lila Design produktiv; App-Download weiterhin ausstehend |
+| Portal-Authentifizierung | Administrator-/Partnerlogin, Session, Logout, CSRF, Passwortwechsel getestet |
+| Partner- und Accountverwaltung | Erstellung, Zuordnung, Deaktivierung/Reaktivierung und Passwort-Reset getestet |
+| Hilfestellen | **223 echte Datensätze importiert, `published` und über `/hilfestellen` abrufbar** |
+| Zugriffsrechte | Admin sieht alle; Partner nur ausdrücklich zugewiesene Einträge |
+| Änderungsfreigabe | Veröffentlichung bleibt bei Entwurf/Einreichung eines Kontakt-Änderungsantrags unverändert |
+| Standortdatenschutz | Serverfilter für `address`/`latitude`/`longitude`; Frauenhäuser von Standortfreigabe ausgeschlossen, Test-ID 44 bestätigt |
+| Geoapify-Adresseingabe | In Testumgebung geprüft (24.11.); produktiver Release der neuen Erfassungsmaske nicht belegt |
+| Audit | Portalaktionen protokolliert; **direkte SQL-Sammelupdates nicht automatisch im Portalaudit** |
+| Flutter | Modelle, Repositories, Controller und Entwicklungstests vorhanden; UI/Karte noch offen |
+| Fachliche Freigabe echter Angebote | **Noch nicht vollständig und unabhängig nachgewiesen** |
 
-Das ursprüngliche ER-Diagramm bildet acht Fach-/Chat-Tabellen ab. Daneben existieren fünf Portal-Tabellen **sowie die neu eingerichtete Positivlisten-Tabelle `portal_public_location_type`**. Die [Schemaübersicht](technik/datenmodell.md) dokumentiert die Erweiterungen gesondert. Zum nächsten Termin direkt mit [Wiedereinstieg](technik/weiterarbeit.md) fortfahren.
+Das ursprüngliche ER-Diagramm bildet acht Fach-/Chat-Tabellen ab. Daneben existieren fünf Portal-Tabellen und `portal_public_location_type`. Die [Schemaübersicht](technik/datenmodell.md) beschreibt diese Erweiterungen. Der nächste Arbeitsschritt steht unter [Wiedereinstieg](technik/weiterarbeit.md).

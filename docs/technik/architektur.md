@@ -112,3 +112,7 @@ Der gemeinsame Portalbereich unter `/portal/*` enthält inzwischen neben Hilfest
 - Das Modul `portal_locations.py` stellt unter `/portal/standorte` eine Administratoransicht für [Standortfreigaben](standort-datenschutz.md) bereit. Die Freigabelogik liegt auch im öffentlichen SQL-Select von `GET /hilfestellen`.
 - Die neue [Geoapify-Integration](geocoding.md) liegt in `geocoding_service.py` und `portal_facilities_create.py`; die JavaScript-Schaltfläche sendet eine autorisierte Anfrage bei Bedarf. Geoapify verarbeitet die Adresse **extern**, der VPS speichert nur das Ergebnis nach bestätigtem Formularschritt.
 - Die Geocoding-Integration wurde erfolgreich **in der Testkopie** geprüft. Die Produktivübernahme der sechs neuen/geänderten Dateien ist am Checkpoint **noch nicht bestätigt**.
+
+## Nachtrag 01.12.2026: Echter Hilfestellenbestand
+
+Die PostgreSQL-Tabelle `hilfestelle` enthält seit dem abgeschlossenen Import **223 echte veröffentlichte Hilfsangebote** aus vier Kategorien. Der öffentliche Endpunkt `GET /hilfestellen` liefert diese Datensätze über FastAPI an Flutter. Der Datenzugriff im Flutter-Repository `help_repository.dart` bleibt unverändert; entscheidend sind die serverseitigen Status- und Standortfilter. Frauenhäuser werden ohne öffentliche Adresse und Koordinaten übertragen. Noch ausstehend sind Standortbestandsanalyse, fachliche Freigabe geeigneter Nicht-Schutzstandorte und die Integration von Karten-/Umkreissuche in die Flutter-Oberfläche. [Importbericht](echtdaten-import-veroeffentlichung.md).

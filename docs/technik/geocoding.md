@@ -104,3 +104,7 @@ Beim nächsten Entwicklungstermin ab **[Wiedereinstieg](weiterarbeit.md)** fortf
 7. Später die **Bearbeitung bestehender Hilfestellen** konsistent auf die neue Adresseingabe umstellen und Flutter-Verhalten bei `null`-Koordinaten testen.
 
 Bei Fehlermeldungen nicht unkontrolliert fortfahren oder Migrationen wiederholen; Logs und Versionsstände kontrollieren. Siehe [Portal-Deployment](teamportal-deployment.md).
+
+## Nachtrag 01.12.2026: Abgrenzung zum Echtdatenimport
+
+Der Import der **223 echten Hilfsangebote** und ihre Freigabe über PostgreSQL/FastAPI sind abgeschlossen. **Daraus lässt sich nicht ableiten**, dass die am 24.11.2026 erfolgreich **in der Testumgebung** geprüfte Geoapify-Adressmaske in den produktiven Backend-Code übernommen wurde. Ebenso wenig sind die vorhandenen, in der öffentlichen API häufig als `null` ausgegebenen Koordinaten bereits bereinigt. Als nächster Schritt wurde eine **schreibfreie Analyse** von `address`, `latitude`, `longitude`, `facility_type` und Standort-Positivliste vorgesehen. Vertrauliche Frauenhausanschriften **nicht** an Geoapify senden. Siehe [Wiedereinstieg](weiterarbeit.md) und [Importbericht](echtdaten-import-veroeffentlichung.md).

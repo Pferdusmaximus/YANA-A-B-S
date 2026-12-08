@@ -80,7 +80,7 @@ Die Verbindung wurde erfolgreich getestet. Unter `Servers → YANA → Databases
 
 ## 5. Datenbankschema einspielen
 
-Die Tabellen wurden mit einem SQL-Skript im Query Tool erstellt: `app_db` auswählen → Rechtsklick → **Query Tool** → SQL einfügen → **F5**. Das vollständige Schema und die bereits eingefügten Testdaten befinden sich in [Datenmodell und SQL](../technik/datenmodell.md).
+Die Tabellen wurden mit einem SQL-Skript im Query Tool erstellt: `app_db` auswählen → Rechtsklick → **Query Tool** → SQL einfügen → **F5**. Das ursprüngliche Schema und die damaligen Testdaten befinden sich in [Datenmodell und SQL](../technik/datenmodell.md). **Aktueller Stand (01.12.2026):** Testdatensätze bereinigt, 223 echte Hilfsangebote importiert und veröffentlicht; historische INSERT-Beispiele nicht erneut in die produktive DB einspielen. Siehe [Importprotokoll](../technik/echtdaten-import-veroeffentlichung.md).
 
 ## Sicherheit
 

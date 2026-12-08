@@ -48,6 +48,7 @@ nav:
           - Login & Sessions: technik/teamportal-login.md
           - Partner- & Benutzerverwaltung: technik/teamportal-benutzerverwaltung.md
           - Hilfestellenverwaltung: technik/teamportal-hilfestellen.md
+          - Echtdatenimport & Veröffentlichung (01.12.2026): technik/echtdaten-import-veroeffentlichung.md
           - Standortschutz & Freigaben: technik/standort-datenschutz.md
           - Adresseingabe & Geoapify: technik/geocoding.md
           - YANA-Designsystem: technik/designsystem.md

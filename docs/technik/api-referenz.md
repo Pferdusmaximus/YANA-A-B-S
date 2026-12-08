@@ -1,6 +1,6 @@
 # HTTP-Schnittstellen: öffentliche API und Verwaltungsportal
 
-**Stand: 24. November 2026 · Standortschutz und Geoapify-Testintegration ergänzt**
+**Stand: 1. Dezember 2026 · Echtdatenimport und verifizierte öffentliche Abfrage mit 223 Hilfestellen ergänzt.**
 
 ## Zugriffswege
 
@@ -18,13 +18,13 @@
 |---|---|---|
 | `GET` | `/` | HTML-Website |
 | `GET` | `/health` | HTTP-Status und JSON-Health-Antwort |
-| `GET` | `/hilfestellen` | Nur Hilfestellen mit `publication_status = 'published'` |
+| `GET` | `/hilfestellen` | Nur `published`-Hilfestellen, am 01.12.2026 **223 Datensätze** in vier Kategorien |
 | `GET` | `/kategorien` | Liste verfügbarer Kategorien |
 | `GET` | `/notfallnummern` | Liste der Notfallnummern; in bisherigen Tests leer |
 | `GET` | `/static/css/style.css` | Website-/Portal-CSS |
 | `GET` | `/docs` | FastAPI-Swagger-Ansicht der sichtbaren API-Routen |
 
-Einträge in `draft` oder `pending_review` werden bei `GET /hilfestellen` **nicht** ausgegeben. Bei `published` werden `address`, `latitude` und `longitude` **nur dann mit Werten** ausgegeben, wenn `is_location_public = TRUE` und die Einrichtungsart in `portal_public_location_type` freigegeben ist; andernfalls stehen diese Felder auf **`null`**. Andere Felder erfordern vor echtem Einsatz eine zusätzliche fachliche Datenschutzprüfung. Die Portal-Routen sind in Swagger ausgeblendet (`include_in_schema=False`); diese Ausblendung **ersetzt keine Authentifizierung**. Siehe [Standortschutz](standort-datenschutz.md).
+Einträge in `draft` oder `pending_review` werden bei `GET /hilfestellen` **nicht** ausgegeben. `Frauenhaus` ist unabhängig von der Typ-/Einzelfreigabe zusätzlich explizit von der Ausgabe der drei Standortfelder ausgenommen. Bei `published` werden `address`, `latitude` und `longitude` **nur dann mit Werten** ausgegeben, wenn `is_location_public = TRUE` und die Einrichtungsart in `portal_public_location_type` freigegeben ist; andernfalls stehen diese Felder auf **`null`**. Andere Felder erfordern vor echtem Einsatz eine zusätzliche fachliche Datenschutzprüfung. Die Portal-Routen sind in Swagger ausgeblendet (`include_in_schema=False`); diese Ausblendung **ersetzt keine Authentifizierung**. Siehe [Standortschutz](standort-datenschutz.md).
 
 ## 2. Anmeldung und Portal
 
@@ -124,3 +124,13 @@ Authentifizierte Portalabläufe testet man über Browser oder FastAPI `TestClien
 ## 9. Noch nicht umgesetzt
 
 Die Verwaltungsseite für Accounts/Zuweisungen und der **Administrator-Passwort-Reset sind implementiert**. Ein **serverseitiger Filter für öffentliche Adress- und Koordinatenfelder** ist ebenfalls produktiv umgesetzt; die Prüfung weiterer sensibler Felder und eine Freigabe für reale Schutzstandorte stehen dagegen noch aus. Es gibt weiterhin **keine öffentliche Selbstregistrierung**, keinen selbstständigen Passwort-vergessen-Prozess und keine MFA. Chat-/Beratungs-API, Standortsuche, Push sowie die veröffentlichte App-Version gehören ebenfalls nicht zu diesem Stand.
+
+## 10. Live-API-Nachweis vom 01.12.2026
+
+Nach Import und Freigabe bestätigt: **223 veröffentlichte Hilfestellen** mit den Kategorien `Frauenhaus` (153), `Psychische Hilfe` (37), `Hilfetelefon` (21), `Rechtliche Hilfe` (12). Die öffentliche Auswahl in `main.py` ist an `CATEGORY_NAMES` aus `facility_fields.py` gebunden; alle vier Kategorien sind dort eingetragen.
+
+Für die zuvor veröffentlichten 70 Nicht-Schutzangebote enthielt das JSON **70-mal `facility_type = null`** und 70-mal `address`, `latitude` und `longitude = null`. Bei Frauenhaus-ID **44** wurde nach Einzelveröffentlichung ebenfalls `address = latitude = longitude = null` festgestellt. Nach dem Sammelupdate wurde die vollständige Ausgabe mit 223 Datensätzen bestätigt. Die im JSON sichtbaren `null`-Standorte sind **kein Nachweis fehlender DB-Adressen**.
+
+Die Flutter-Datei `help_repository.dart` ruft `/hilfestellen` ab und bildet JSON auf `HelpFacility` ab; die Zugriffs- und Datenschutzfilter laufen **im Python-Backend**, nicht im Dart-Repository.
+
+**Noch kein vollständiger Endpunkt-Audit:** `portal_locations.py` prüft Adminrechte und CSRF für Standortaktionen; `website.py` rendert die Homepage. Andere Router, Templates und Datenexports müssen gesondert untersucht werden. [Prüfprotokoll](echtdaten-import-veroeffentlichung.md).

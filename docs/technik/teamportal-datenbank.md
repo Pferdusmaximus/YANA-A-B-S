@@ -1,6 +1,6 @@
 # PostgreSQL: Verwaltungsportal, Partnerzuordnung und Änderungsvorschläge
 
-**Stand: 24. November 2026 · Account-Lebenszyklus, Standortschutz und nullable Koordinaten ergänzt**
+**Stand: 1. Dezember 2026 · Account-Lebenszyklus, Standortschutz, nullable Koordinaten und 223 Echtdatenveröffentlichungen dokumentiert**
 
 ## 1. Überblick
 
@@ -169,3 +169,9 @@ Beim Passwortwechsel, Reset und Aktivstatuswechsel werden betroffene `portal_ses
 `app_user` kann die Positivliste lesen, aber **nicht** über die normale Anwendungsrolle freigegebene Typen ergänzen. Die Standortfreigabe selbst wird ausschließlich über geschützte Administratoraktionen gesetzt oder zurückgenommen. Bestehende Veröffentlichungsvorgänge mit `published` werden dadurch **nicht** mit einer Standortgenehmigung gleichgesetzt.
 
 **Achtung:** Die Migrationen sind in der laufenden Projektdatenbank bereits ausgeführt worden. Vor einem weiteren Lauf zuerst tatsächliche Constraints, Trigger, GRANTs und Datentypen kontrollieren. Das getestete Geoapify-Feature verwendet die nullable Koordinatenspalten; sein **Produktiv-Deployment** steht zum Dokumentations-Checkpoint noch aus. Siehe [Standortschutz](standort-datenschutz.md) und [Geocoding](geocoding.md).
+
+## 12. Ergänzung 01.12.2026: importierte und veröffentlichte Echtdaten
+
+Nach Bereinigung früherer Testdaten wurden **223 echte Hilfsangebote** aus vier Excel-Kategorien in `public.hilfestelle` übernommen und per pgAdmin-SQL veröffentlicht (`publication_status = 'published'`). Aufteilung: **153 Frauenhaus**, **37 Psychische Hilfe**, **21 Hilfetelefon**, **12 Rechtliche Hilfe**. Für alle Frauenhäuser wurde `is_location_public = FALSE` kontrolliert. Öffentliche FastAPI-Abfrage mit 223 Einträgen erfolgreich.
+
+Die direkte SQL-Statusänderung umgeht gegebenenfalls die Audit- und Übergangslogik des Portal-Routers. Vor einem Regelbetrieb Änderungen über einen einheitlichen, nachvollziehbaren Prozess durchführen. Die Belegung von `address`, `latitude`, `longitude` und `facility_type` ist im neuen Bestand noch **nicht** vollständig per SQL ausgewertet. Siehe [Import- und Freigabeprotokoll](echtdaten-import-veroeffentlichung.md).

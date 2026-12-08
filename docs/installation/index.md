@@ -45,3 +45,7 @@ Die zuvor manuell gepflegten Partner-Accounts und Hilfestellenzuordnungen lassen
 ## Aktualisierung 24.11.2026: Standortverwaltung und Geoapify
 
 Die zweistufige [Standortfreigabe](../technik/standort-datenschutz.md) und das [weiß-lila Design](../technik/designsystem.md) sind produktiv umgesetzt. Die [Geoapify-Anbindung](../technik/geocoding.md) einschließlich Speichertest ist im **Testverzeichnis** abgeschlossen; deren **Produktivdeployment ist noch offen**. Für den nächsten Termin direkt die [Wiedereinstiegsanleitung](../technik/weiterarbeit.md) verwenden.
+
+## Aktualisierung 01.12.2026: Produktiver Hilfestellenbestand
+
+Über den Installationsstand hinaus sind **223 echte Hilfsangebote** importiert und technisch veröffentlicht. **Alte Seed-/Test-SQL aus dem Installationskapitel nicht auf der laufenden Datenbank wiederholen.** Die Prüfschritte, Kategorieaufteilung, Standortschutz und offenen Folgearbeiten stehen unter [Import und Veröffentlichung](../technik/echtdaten-import-veroeffentlichung.md).

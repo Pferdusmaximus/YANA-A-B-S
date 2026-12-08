@@ -96,3 +96,7 @@ Danach im Browser `/portal/login` und `/portal/hilfestellen` testen, Anmeldung u
 ## Ergänzung 24.11.2026: Geoapify-Deployment noch ausstehend
 
 Die Datenbankspalten `latitude` und `longitude` sind nach Migration optional; eine CHECK-Regel verlangt vollständige Koordinatenpaare. Der Geoapify-Client wurde zusammen mit dem neuen Adressformular, JavaScript und den erforderlichen CSS-/Layoutanpassungen **in der Testumgebung erfolgreich geprüft**. Die Produktivübernahme ist **noch nicht** als erfolgt bestätigt. Dazu [Wiedereinstieg](../technik/weiterarbeit.md) und [Geocoding-Dokumentation](../technik/geocoding.md) beachten.
+
+## Aktualisierung 01.12.2026: Echtdaten und Freigabe
+
+Das Teamportal zeigt inzwischen alle **223** importierten Hilfestellen (vorherige Anzeigegrenze von 100 behoben). Die Einträge sind über `GET /hilfestellen` veröffentlicht; Frauenhäuser besitzen keine öffentlich freigegebenen Adressen oder Koordinaten. Diese Bestandsänderung ist **kein Nachweis** für das separate produktive Deployment der im November getesteten Geoapify-Neuanlage. Details: [Importprotokoll](../technik/echtdaten-import-veroeffentlichung.md).

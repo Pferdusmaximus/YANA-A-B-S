@@ -115,7 +115,7 @@ def location_management(request: Request):
         )
 
         facility["has_location"] = (
-            has_address or has_coordinates
+            has_address and has_coordinates
         )
 
         facility["can_approve"] = (
@@ -224,10 +224,10 @@ def approve_location(
                 and facility["longitude"] is not None
             )
 
-            if not (has_address or has_coordinates):
+            if not (has_address and has_coordinates):
                 raise HTTPException(
                     status_code=409,
-                    detail="Keine Standortdaten vorhanden"
+                    detail="Adresse und Koordinaten müssen vorhanden sein"
                 )
 
             # Freigabe speichern

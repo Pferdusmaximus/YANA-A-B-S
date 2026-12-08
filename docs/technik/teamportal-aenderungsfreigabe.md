@@ -10,7 +10,7 @@ Diese Funktion ist Teil **desselben YANA-Verwaltungsportals**. Partner und Admin
 
 ## 2. Unterstützte Änderungen
 
-Derzeit umfasst der Workflow nur `name`, `phone`, `email` und `opening_hours`. Die Feldlängen und Validierung entsprechen der bisherigen Bearbeitungsfunktion (Name 100, Telefon 30, E-Mail 150, Öffnungszeiten 200 Zeichen). Die Testdatenbeschränkung `YANA Test` gilt auch beim Antrag und erneut bei der Freigabe.
+Derzeit umfasst der Workflow nur `name`, `phone`, `email` und `opening_hours`. Die Feldlängen und Validierung entsprechen der bisherigen Bearbeitungsfunktion (Name 100, Telefon 30, E-Mail 150, Öffnungszeiten 200 Zeichen). Die dokumentierte Testdatenbeschränkung `YANA Test` gilt im bisher gezeigten Formular-/Antragsworkflow. **Separat davon wurden am 01.12.2026 223 echte Hilfsangebote per Import und direkter SQL-Veröffentlichung bereitgestellt.** Ob dieser Formular-Workflow inzwischen echte Datensätze zulässt, ist damit nicht überprüft; vor Bearbeitung echter Einträge die produktive Validierung testen.
 
 Keine nachträgliche Änderung über diesen Ablauf: Anschrift, Koordinaten, Einrichtungstyp, Kapazität, Kategorie oder Leistungen.
 

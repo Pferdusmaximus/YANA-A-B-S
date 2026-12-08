@@ -166,3 +166,7 @@ templates/base.html
 Den Schlüssel nur als `GEOAPIFY_API_KEY` in der geschützten produktiven `.env` konfigurieren; vorher den für `yana-api` verwendeten Ladepfad verifizieren. **Nicht** `.env` aus der Testkopie kopieren. Danach Syntax/Import prüfen, schreibfreie Smoke-Tests durchführen, `yana-api` neu starten und das Formular `/portal/hilfestellen/neu` im Browser mit einer bekannten **öffentlichen** Testadresse kontrollieren. Bei Fehlern Logdateien prüfen und nicht blind Migrationen oder den gesamten API-Ordner überschreiben.
 
 Die PostgreSQL-Schemaänderung für nullable Koordinaten und die Freigabetabelle sind bereits durchgeführt. Die API für die **öffentliche Anzeige** bleibt unabhängig von Geoapify durch den eigenen [Standortschutz](standort-datenschutz.md) abgesichert. Für volle Schritte: [Wiedereinstieg](weiterarbeit.md) und [Geocoding](geocoding.md).
+
+## Nachtrag 01.12.2026: Datenfreigabe ohne Code-Deployment
+
+Die **223 echten Hilfsangebote** wurden über PostgreSQL/importseitige Änderungen sowie direkte SQL-Statusupdates veröffentlicht. Eine Statusänderung in PostgreSQL setzt keinen erneuten Git-Checkout und keinen FastAPI-Restart voraus; die öffentliche API lieferte anschließend 223 Einträge. Dies belegt **nicht**, dass die frühere, separat getestete Geoapify-Neuanlage inzwischen produktiv deployt wurde. Direkte SQL-Freigaben können außerdem den regulären Status-/Audit-Workflow des Portals umgehen. [Import- und Veröffentlichungsprotokoll](echtdaten-import-veroeffentlichung.md).
