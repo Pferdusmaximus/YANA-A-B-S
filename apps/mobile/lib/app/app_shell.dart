@@ -30,7 +30,7 @@ class _HomeShellState extends State<HomeShell> {
               child: IndexedStack(
                 index: _index,
                 children: const [
-                  MapPlaceholder(),
+                  MapView(),
                   HomeView(),
                   ChatPlaceholder(),
                 ],
