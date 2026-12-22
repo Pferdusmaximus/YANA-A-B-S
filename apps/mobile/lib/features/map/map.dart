@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../app/app_theme.dart';
+import '../../core/location/location_controller.dart';
 
 part 'germany_states.dart';
 
@@ -16,7 +17,14 @@ part 'germany_states.dart';
 // Die echte Datenanbindung folgt separat. Dafür genügt es,
 //   * die Liste `facilities` aus dem Backend zu befüllen (mit lat/lng und
 //     Bundesland-ID wie 'DE-BY'),
-//   * `onDetails`, `onLocate` und ggf. `onRegionChanged` zu übergeben.
+//   * `onDetails` und ggf. `onRegionChanged` zu übergeben.
+//
+// Standort: siehe LocationController. Beim ersten Öffnen der Karte fragt die
+// App (eigener Hinweis + Systemabfrage), ob der Standort genutzt werden darf.
+// * Zustimmung: Start im eigenen Bundesland, eigener Standort als Punkt,
+//   Entfernung „etwa X km entfernt“ (nicht bei Einträgen mit nur ungefährer
+//   Lage, z. B. Frauenhäusern).
+// * Ablehnung: ganz Deutschland ohne ausgewähltes Bundesland.
 // ---------------------------------------------------------------------------
 
 /// Kategorien des Auswahlfelds oben (identisch zum Startmenü).
@@ -140,6 +148,12 @@ Path _buildPath(_StateShape s) {
   return path;
 }
 
+/// Bundesland zu einer Koordinate, z. B. 'DE-HE' (null = außerhalb).
+String? stateIdAt(double lat, double lng) => _stateAt(geoToMap(lat, lng));
+
+/// Name eines Bundeslands, z. B. 'DE-HE' -> 'Hessen'.
+String stateName(String id) => _stateById(id).name;
+
 _StateShape _stateById(String id) =>
     _germanStates.firstWhere((s) => s.id == id, orElse: () => _germanStates[1]);
 
@@ -178,28 +192,31 @@ class MapView extends StatefulWidget {
   const MapView({
     super.key,
     this.facilities = demoFacilities,
-    this.initialStateId = 'DE-BY',
+    this.active = true,
+    this.initialStateId,
     this.initialCategory = 'Frauenhäuser',
     this.onDetails,
-    this.onLocate,
     this.onRegionChanged,
   });
 
   final List<MapFacility> facilities;
 
-  /// Bundesland, das beim Start angezeigt wird (z. B. 'DE-BY').
-  final String initialStateId;
+  /// Ist die Karte gerade sichtbar? Erst dann wird nach dem Standort gefragt
+  /// (die App baut alle Tabs schon beim Start auf).
+  final bool active;
+
+  /// Bundesland beim Start (z. B. 'DE-BY'); null = ganz Deutschland.
+  /// Liegt ein Standort vor, wird stattdessen dessen Bundesland gewählt.
+  final String? initialStateId;
   final String initialCategory;
 
   /// Wird beim Tippen auf „Details“ aufgerufen. Ohne Callback erscheint ein
   /// einfaches Bottom-Sheet als Platzhalter.
   final ValueChanged<MapFacility>? onDetails;
 
-  /// Wird beim Tippen auf den Standort-Button aufgerufen.
-  final VoidCallback? onLocate;
-
-  /// Wird aufgerufen, wenn ein anderes Bundesland gewählt wurde (ID).
-  final ValueChanged<String>? onRegionChanged;
+  /// Wird aufgerufen, wenn ein anderes Bundesland gewählt wurde
+  /// (ID, null = ganz Deutschland).
+  final ValueChanged<String?>? onRegionChanged;
 
   @override
   State<MapView> createState() => _MapViewState();
@@ -224,13 +241,42 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
   Size _viewport = Size.zero;
   bool _didInitialFit = false;
 
-  late String _stateId = widget.initialStateId;
+  final LocationController _location = LocationController.instance;
+
+  /// Ausgewähltes Bundesland; null = ganz Deutschland.
+  late String? _stateId = widget.initialStateId;
+
+  /// Standort, auf den die Karte zuletzt reagiert hat.
+  Object? _handledPosition;
+  bool _askedThisSession = false;
   late String _category = widget.initialCategory;
   String? _selectedId;
   String? _hoverStateId;
 
   @override
+  void initState() {
+    super.initState();
+    _location.addListener(_onLocationChanged);
+    _location.load().then((_) {
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _activate());
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant MapView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Nicht direkt aufrufen: didUpdateWidget läuft während des Builds, und
+    // ein Dialog (Navigator-Push) mitten im Build blockiert den Navigator
+    // dauerhaft. Darum erst nach dem aktuellen Frame.
+    if (widget.active && !oldWidget.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _activate());
+    }
+  }
+
+  @override
   void dispose() {
+    _location.removeListener(_onLocationChanged);
     _anim.dispose();
     _transform.dispose();
     super.dispose();
@@ -238,8 +284,11 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
 
   // ---------------- Daten ----------------
 
-  List<MapFacility> get _visible => widget.facilities
-      .where((f) => f.stateId == _stateId)
+  /// Marker erscheinen erst nach Auswahl eines Bundeslands; in der
+  /// Deutschland-Ansicht bleibt die Karte leer.
+  List<MapFacility> get _visible => _stateId == null
+      ? const []
+      : widget.facilities.where((f) => f.stateId == _stateId)
       .where((f) =>
           _category == kMapCategories.first || f.category == _category)
       .toList();
@@ -291,7 +340,8 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
       ..multiply(_transform.value));
   }
 
-  void _selectState(String id) {
+  /// Bundesland wählen; null = ganz Deutschland.
+  void _selectState(String? id) {
     if (id != _stateId) {
       setState(() {
         _stateId = id;
@@ -299,7 +349,9 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
       });
       widget.onRegionChanged?.call(id);
     }
-    _animateTo(_fitMatrix(_statePaths[id]!.getBounds()));
+    _animateTo(_fitMatrix(
+      id == null ? _germanyBounds : _statePaths[id]!.getBounds(),
+    ));
   }
 
   void _onMapTap(Offset mapPoint) {
@@ -446,14 +498,110 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
 
   // ---------------- Aktionen ----------------
 
-  void _locate() {
-    if (widget.onLocate != null) {
-      widget.onLocate!();
+  // ---------------- Standort ----------------
+
+  /// Karte wird sichtbar: einmal fragen bzw. Standort ermitteln.
+  Future<void> _activate() async {
+    if (!mounted || !widget.active || _askedThisSession) return;
+    _askedThisSession = true;
+    if (!_location.hasDecided) {
+      await _askForLocation();
+    } else if (_location.enabled && _location.position == null) {
+      await _location.refresh();
+    }
+  }
+
+  /// Eigener Hinweis vor der Systemabfrage.
+  Future<void> _askForLocation() async {
+    final allow = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.location_on_outlined, color: yanaPurple),
+        title: const Text('Standort verwenden?'),
+        content: const Text(
+          'YANA kann deinen Standort nutzen, um dir dein Bundesland und die '
+          'ungefähre Entfernung zu Hilfestellen anzuzeigen.\n\n'
+          'Dein Standort wird von YANA nicht gespeichert und nicht an unseren '
+          'Server gesendet.\n\n'
+          'Du kannst das jederzeit in den Einstellungen unter '
+          '„Standortfreigabe“ ändern.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Nicht erlauben'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: yanaPurple),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Erlauben'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (allow == true) {
+      await _location.enable();
+    } else {
+      await _location.disable();
+    }
+    if (mounted && !_location.enabled) _selectState(null);
+  }
+
+  /// Reagiert auf neuen Standort: Bundesland wählen und hinzoomen.
+  void _onLocationChanged() {
+    if (!mounted) return;
+    final pos = _location.position;
+    if (pos != null && !identical(pos, _handledPosition)) {
+      _handledPosition = pos;
+      final id = stateIdAt(pos.latitude, pos.longitude);
+      if (id != null) _selectState(id);
+    }
+    setState(() {}); // Punkt/Entfernungen aktualisieren
+  }
+
+  /// Button „Mein Standort“.
+  Future<void> _locate() async {
+    if (!_location.enabled) {
+      await _askForLocation();
+    } else {
+      await _location.refresh();
+    }
+    if (!mounted) return;
+    final pos = _location.position;
+    if (pos != null) {
+      // Auf den Standort zoomen (Bundesland wird über den Listener gewählt).
+      final id = stateIdAt(pos.latitude, pos.longitude);
+      if (id != null && id != _stateId) _selectState(id);
+      _animateTo(_fitMatrix(Rect.fromCenter(
+        center: geoToMap(pos.latitude, pos.longitude),
+        width: 60,
+        height: 60,
+      )));
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Standortfunktion folgt.')),
-    );
+    final problem = _location.problem;
+    if (problem != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(problem),
+          action: _location.blockedInSystem
+              ? SnackBarAction(
+                  label: 'Einstellungen',
+                  onPressed: _location.openSystemSettings,
+                )
+              : null,
+        ),
+      );
+    }
+  }
+
+  String? _distanceText(MapFacility f) {
+    if (f.approximate) return null; // nur Stadt bekannt -> keine Entfernung
+    if (f.distance != null) return f.distance;
+    final meters = _location.distanceTo(f.lat, f.lng);
+    return meters == null ? null : formatDistance(meters);
   }
 
   void _openDetails(MapFacility facility) {
@@ -498,15 +646,21 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final visible = _visible;
     final selected = _selectedOf(visible);
-    final stateName = _stateById(_stateId).name;
+    final regionName =
+        _stateId == null ? 'Deutschland' : _stateById(_stateId!).name;
+    final position = _location.position;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         _viewport = constraints.biggest;
         if (!_didInitialFit && _viewport.isFinite && !_viewport.isEmpty) {
-          // Erster Aufbau: direkt auf das Start-Bundesland ausrichten.
+          // Erster Aufbau: direkt auf Start-Bundesland bzw. Deutschland.
           _didInitialFit = true;
-          _transform.value = _fitMatrix(_statePaths[_stateId]!.getBounds());
+          _transform.value = _fitMatrix(
+            _stateId == null
+                ? _germanyBounds
+                : _statePaths[_stateId]!.getBounds(),
+          );
         }
 
 
@@ -564,6 +718,13 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                   return Stack(
                     clipBehavior: Clip.hardEdge,
                     children: [
+                      if (position != null)
+                        _UserDot(
+                          screenPosition: MatrixUtils.transformPoint(
+                            _transform.value,
+                            geoToMap(position.latitude, position.longitude),
+                          ),
+                        ),
                       for (final g in ordered)
                         if (g.members.length == 1)
                           _MapMarker(
@@ -593,7 +754,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
               left: 16,
               right: 16,
               child: _CategorySelector(
-                label: '$_category in $stateName',
+                label: '$_category in $regionName',
                 current: _category,
                 onSelected: (value) => setState(() {
                   _category = value;
@@ -616,13 +777,17 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                   _RoundIconButton(
                     icon: Icons.zoom_out_map,
                     tooltip: 'Ganz Deutschland anzeigen',
-                    onPressed: () => _animateTo(_fitMatrix(_germanyBounds)),
+                    onPressed: () => _selectState(null),
                   ),
                   const SizedBox(height: 10),
                   _RoundIconButton(
-                    icon: Icons.my_location,
+                    icon: _location.busy
+                        ? Icons.hourglass_top
+                        : (position != null
+                            ? Icons.my_location
+                            : Icons.location_searching),
                     tooltip: 'Mein Standort',
-                    onPressed: _locate,
+                    onPressed: _location.busy ? null : _locate,
                   ),
                 ],
               ),
@@ -636,12 +801,16 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
               child: selected == null
                   ? _InfoCard(
                       child: Text(
-                        'Keine Einträge für „$_category“ in $stateName.',
+                        _stateId == null
+                            ? 'Tippe auf ein Bundesland, um Hilfestellen '
+                                'zu sehen.'
+                            : 'Keine Einträge für „$_category“ in $regionName.',
                         textAlign: TextAlign.center,
                       ),
                     )
                   : _FacilityCard(
                       facility: selected,
+                      distanceText: _distanceText(selected),
                       onDetails: () => _openDetails(selected),
                     ),
             ),
@@ -677,7 +846,7 @@ class _GermanyPainter extends CustomPainter {
   }) : super(repaint: transform);
 
   final TransformationController transform;
-  final String selectedId;
+  final String? selectedId;
   final String? hoverId;
 
   static const _cityStates = {'DE-BE', 'DE-HB', 'DE-HH'};
@@ -706,7 +875,7 @@ class _GermanyPainter extends CustomPainter {
     }
 
     // Ausgewähltes Bundesland zuletzt, mit lila Grenze
-    final sel = _statePaths[selectedId];
+    final sel = selectedId == null ? null : _statePaths[selectedId];
     if (sel != null) {
       canvas.drawPath(sel, Paint()..color = _MapColors.selectedFill);
       canvas.drawPath(
@@ -790,6 +959,49 @@ class _MapMarker extends StatelessWidget {
               Icons.location_on,
               size: iconSize,
               color: selected ? yanaPurple : _MapColors.marker,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Eigener Standort: lila Punkt mit hellem Hof.
+class _UserDot extends StatelessWidget {
+  const _UserDot({required this.screenPosition});
+
+  final Offset screenPosition;
+
+  static const double _size = 26;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: screenPosition.dx - _size / 2,
+      top: screenPosition.dy - _size / 2,
+      child: IgnorePointer(
+        child: Semantics(
+          label: 'Dein Standort',
+          child: Container(
+            width: _size,
+            height: _size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: yanaPurple.withValues(alpha: 0.18),
+            ),
+            child: Container(
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: yanaPurple,
+                border: Border.all(color: Colors.white, width: 2.5),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x33000000), blurRadius: 4),
+                ],
+              ),
             ),
           ),
         ),
@@ -992,7 +1204,7 @@ class _RoundIconButton extends StatelessWidget {
 
   final IconData icon;
   final String tooltip;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -1031,10 +1243,17 @@ class _InfoCard extends StatelessWidget {
 }
 
 class _FacilityCard extends StatelessWidget {
-  const _FacilityCard({required this.facility, required this.onDetails});
+  const _FacilityCard({
+    required this.facility,
+    required this.onDetails,
+    this.distanceText,
+  });
 
   final MapFacility facility;
   final VoidCallback onDetails;
+
+  /// „etwa 2 km entfernt“ oder null (kein Standort / nur ungefähre Lage).
+  final String? distanceText;
 
   @override
   Widget build(BuildContext context) {
@@ -1068,9 +1287,11 @@ class _FacilityCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  facility.approximate
-                      ? '${facility.city} · ungefährer Standort'
-                      : '${facility.city} · ${facility.distance ?? '[ENTFERNUNG]'}',
+                  [
+                    facility.city,
+                    if (facility.approximate) 'ungefährer Standort',
+                    if (distanceText != null) distanceText!,
+                  ].where((t) => t.isNotEmpty).join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Color(0xFF5E5A64)),

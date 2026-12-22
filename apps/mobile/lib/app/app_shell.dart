@@ -29,10 +29,12 @@ class _HomeShellState extends State<HomeShell> {
             Expanded(
               child: IndexedStack(
                 index: _index,
-                children: const [
-                  MapView(),
-                  HomeView(),
-                  ChatPlaceholder(),
+                children: [
+                  // active: erst beim Öffnen des Karten-Tabs nach dem
+                  // Standort fragen.
+                  MapView(active: _index == 0),
+                  const HomeView(),
+                  const ChatPlaceholder(),
                 ],
               ),
             ),

@@ -7,6 +7,7 @@ import '../hilfestellen.dart';
 import '../menu_ansicht.dart';
 import '../psychische_hs.dart';
 import '../rechtliche_hs.dart';
+import '../standortfreigabe.dart';
 import 'app_shell.dart';
 import 'app_theme.dart';
 
@@ -36,7 +37,10 @@ class HilfeApp extends StatelessWidget {
         '/psychische-unterstuetzung': (_) => const PsychischeHilfeScreen(),
         '/rechtliche-hilfe': (_) => const RechtlicheHilfeScreen(),
         for (final e in Einstellungen.alle)
-          e.$2: (_) => EinstellungFolgtScreen(title: e.$1),
+          if (e != Einstellungen.standortfreigabe)
+            e.$2: (_) => EinstellungFolgtScreen(title: e.$1),
+        Einstellungen.standortfreigabe.$2: (_) =>
+            const StandortfreigabeScreen(),
       },
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: kPrimary),
