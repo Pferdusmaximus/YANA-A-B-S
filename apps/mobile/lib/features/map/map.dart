@@ -45,6 +45,7 @@ class MapFacility {
     required this.lat,
     required this.lng,
     this.distance,
+    this.approximate = false,
   });
 
   final String id;
@@ -63,34 +64,45 @@ class MapFacility {
   /// z. B. „2,4 km“ – kommt später aus der Standortberechnung.
   final String? distance;
 
+  /// true = nur ungefähre Lage (z. B. Frauenhäuser: Marker im Stadtmittelpunkt,
+  /// weil die genaue Adresse geheim bleibt).
+  final bool approximate;
+
   Offset get mapPosition => geoToMap(lat, lng);
 }
 
 /// Demo-Daten nur für die Darstellung.
+/// Frauenhäuser liegen – wie später mit echten Daten – im Stadtmittelpunkt,
+/// mehrere in derselben Stadt also genau übereinander.
 const List<MapFacility> demoFacilities = [
   // Bayern
-  MapFacility(id: '1', name: '[NAME DER HILFESTELLE]', city: 'München', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 48.137, lng: 11.575),
-  MapFacility(id: '2', name: 'Beispiel-Frauenhaus Würzburg', city: 'Würzburg', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 49.79, lng: 9.95),
-  MapFacility(id: '3', name: 'Beispiel-Frauenhaus Nürnberg', city: 'Nürnberg', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 49.45, lng: 11.08),
-  MapFacility(id: '4', name: 'Beispiel-Frauenhaus Regensburg', city: 'Regensburg', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 49.01, lng: 12.10),
-  MapFacility(id: '5', name: 'Beispiel-Frauenhaus Augsburg', city: 'Augsburg', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 48.37, lng: 10.90),
-  MapFacility(id: '6', name: 'Beispiel-Frauenhaus Passau', city: 'Passau', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 48.57, lng: 13.43),
-  MapFacility(id: '7', name: 'Beispiel-Kanzlei Augsburg', city: 'Augsburg', category: 'Rechtliche Hilfe', stateId: 'DE-BY', lat: 48.36, lng: 10.88),
-  MapFacility(id: '8', name: 'Beispiel-Beratungsstelle München', city: 'München', category: 'Psychische Unterstützung', stateId: 'DE-BY', lat: 48.15, lng: 11.55),
+  MapFacility(id: '1', name: '[NAME DER HILFESTELLE]', city: 'München', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 48.137, lng: 11.575, approximate: true),
+  MapFacility(id: '2', name: 'Beispiel-Frauenhaus München 2', city: 'München', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 48.137, lng: 11.575, approximate: true),
+  MapFacility(id: '3', name: 'Beispiel-Frauenhaus München 3', city: 'München', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 48.137, lng: 11.575, approximate: true),
+  MapFacility(id: '4', name: 'Beispiel-Frauenhaus München 4', city: 'München', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 48.137, lng: 11.575, approximate: true),
+  MapFacility(id: '5', name: 'Beispiel-Frauenhaus Würzburg', city: 'Würzburg', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 49.79, lng: 9.95, approximate: true),
+  MapFacility(id: '6', name: 'Beispiel-Frauenhaus Nürnberg', city: 'Nürnberg', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 49.45, lng: 11.08, approximate: true),
+  MapFacility(id: '7', name: 'Beispiel-Frauenhaus Nürnberg 2', city: 'Nürnberg', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 49.45, lng: 11.08, approximate: true),
+  MapFacility(id: '8', name: 'Beispiel-Frauenhaus Regensburg', city: 'Regensburg', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 49.01, lng: 12.10, approximate: true),
+  MapFacility(id: '9', name: 'Beispiel-Frauenhaus Augsburg', city: 'Augsburg', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 48.37, lng: 10.90, approximate: true),
+  MapFacility(id: '10', name: 'Beispiel-Frauenhaus Passau', city: 'Passau', category: 'Frauenhäuser', stateId: 'DE-BY', lat: 48.57, lng: 13.43, approximate: true),
+  MapFacility(id: '11', name: 'Beispiel-Kanzlei Augsburg', city: 'Augsburg', category: 'Rechtliche Hilfe', stateId: 'DE-BY', lat: 48.362, lng: 10.885),
+  MapFacility(id: '12', name: 'Beispiel-Beratungsstelle München', city: 'München', category: 'Psychische Unterstützung', stateId: 'DE-BY', lat: 48.15, lng: 11.55),
   // Hessen
-  MapFacility(id: '20', name: 'Beispiel-Frauenhaus Frankfurt', city: 'Frankfurt am Main', category: 'Frauenhäuser', stateId: 'DE-HE', lat: 50.11, lng: 8.68),
-  MapFacility(id: '21', name: 'Beispiel-Frauenhaus Kassel', city: 'Kassel', category: 'Frauenhäuser', stateId: 'DE-HE', lat: 51.31, lng: 9.48),
-  MapFacility(id: '22', name: 'Beispiel-Frauenhaus Wiesbaden', city: 'Wiesbaden', category: 'Frauenhäuser', stateId: 'DE-HE', lat: 50.08, lng: 8.24),
-  MapFacility(id: '23', name: 'Beispiel-Frauenhaus Gießen', city: 'Gießen', category: 'Frauenhäuser', stateId: 'DE-HE', lat: 50.58, lng: 8.68),
-  MapFacility(id: '24', name: 'Beispiel-Frauenhaus Fulda', city: 'Fulda', category: 'Frauenhäuser', stateId: 'DE-HE', lat: 50.55, lng: 9.68),
-  MapFacility(id: '25', name: 'Beispiel-Kanzlei Darmstadt', city: 'Darmstadt', category: 'Rechtliche Hilfe', stateId: 'DE-HE', lat: 49.87, lng: 8.65),
+  MapFacility(id: '20', name: 'Beispiel-Frauenhaus Frankfurt 1', city: 'Frankfurt am Main', category: 'Frauenhäuser', stateId: 'DE-HE', lat: 50.11, lng: 8.68, approximate: true),
+  MapFacility(id: '21', name: 'Beispiel-Frauenhaus Frankfurt 2', city: 'Frankfurt am Main', category: 'Frauenhäuser', stateId: 'DE-HE', lat: 50.11, lng: 8.68, approximate: true),
+  MapFacility(id: '22', name: 'Beispiel-Frauenhaus Frankfurt 3', city: 'Frankfurt am Main', category: 'Frauenhäuser', stateId: 'DE-HE', lat: 50.11, lng: 8.68, approximate: true),
+  MapFacility(id: '23', name: 'Beispiel-Frauenhaus Kassel', city: 'Kassel', category: 'Frauenhäuser', stateId: 'DE-HE', lat: 51.31, lng: 9.48, approximate: true),
+  MapFacility(id: '24', name: 'Beispiel-Frauenhaus Wiesbaden', city: 'Wiesbaden', category: 'Frauenhäuser', stateId: 'DE-HE', lat: 50.08, lng: 8.24, approximate: true),
+  MapFacility(id: '25', name: 'Beispiel-Frauenhaus Gießen', city: 'Gießen', category: 'Frauenhäuser', stateId: 'DE-HE', lat: 50.58, lng: 8.68, approximate: true),
+  MapFacility(id: '26', name: 'Beispiel-Kanzlei Darmstadt', city: 'Darmstadt', category: 'Rechtliche Hilfe', stateId: 'DE-HE', lat: 49.87, lng: 8.65),
   // Weitere Bundesländer
-  MapFacility(id: '30', name: 'Beispiel-Frauenhaus Stuttgart', city: 'Stuttgart', category: 'Frauenhäuser', stateId: 'DE-BW', lat: 48.78, lng: 9.18),
-  MapFacility(id: '31', name: 'Beispiel-Frauenhaus Erfurt', city: 'Erfurt', category: 'Frauenhäuser', stateId: 'DE-TH', lat: 50.98, lng: 11.03),
-  MapFacility(id: '32', name: 'Beispiel-Frauenhaus Leipzig', city: 'Leipzig', category: 'Frauenhäuser', stateId: 'DE-SN', lat: 51.34, lng: 12.37),
-  MapFacility(id: '33', name: 'Beispiel-Frauenhaus Köln', city: 'Köln', category: 'Frauenhäuser', stateId: 'DE-NW', lat: 50.94, lng: 6.96),
-  MapFacility(id: '34', name: 'Beispiel-Frauenhaus Berlin', city: 'Berlin', category: 'Frauenhäuser', stateId: 'DE-BE', lat: 52.52, lng: 13.40),
-  MapFacility(id: '35', name: 'Beispiel-Frauenhaus Hamburg', city: 'Hamburg', category: 'Frauenhäuser', stateId: 'DE-HH', lat: 53.55, lng: 10.00),
+  MapFacility(id: '30', name: 'Beispiel-Frauenhaus Stuttgart', city: 'Stuttgart', category: 'Frauenhäuser', stateId: 'DE-BW', lat: 48.78, lng: 9.18, approximate: true),
+  MapFacility(id: '31', name: 'Beispiel-Frauenhaus Erfurt', city: 'Erfurt', category: 'Frauenhäuser', stateId: 'DE-TH', lat: 50.98, lng: 11.03, approximate: true),
+  MapFacility(id: '32', name: 'Beispiel-Frauenhaus Leipzig', city: 'Leipzig', category: 'Frauenhäuser', stateId: 'DE-SN', lat: 51.34, lng: 12.37, approximate: true),
+  MapFacility(id: '33', name: 'Beispiel-Frauenhaus Köln', city: 'Köln', category: 'Frauenhäuser', stateId: 'DE-NW', lat: 50.94, lng: 6.96, approximate: true),
+  MapFacility(id: '34', name: 'Beispiel-Frauenhaus Berlin', city: 'Berlin', category: 'Frauenhäuser', stateId: 'DE-BE', lat: 52.52, lng: 13.40, approximate: true),
+  MapFacility(id: '35', name: 'Beispiel-Frauenhaus Hamburg', city: 'Hamburg', category: 'Frauenhäuser', stateId: 'DE-HH', lat: 53.55, lng: 10.00, approximate: true),
 ];
 
 // ---------------------------------------------------------------------------
@@ -300,6 +312,138 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
     if (id != _hoverStateId) setState(() => _hoverStateId = id);
   }
 
+  // ---------------- Übereinanderliegende Marker ----------------
+
+  /// Abstand in Bildschirmpixeln, ab dem Marker zusammengefasst werden.
+  static const double _groupRadius = 26;
+
+  List<_MarkerGroup> _groupMarkers(List<MapFacility> items, Matrix4 m) {
+    final groups = <_MarkerGroup>[];
+    for (final f in items) {
+      final p = MatrixUtils.transformPoint(m, f.mapPosition);
+      _MarkerGroup? hit;
+      for (final g in groups) {
+        if ((g.anchor - p).distance < _groupRadius) {
+          hit = g;
+          break;
+        }
+      }
+      if (hit == null) {
+        hit = _MarkerGroup(p);
+        groups.add(hit);
+      }
+      hit.members.add(f);
+    }
+    return groups;
+  }
+
+  String _groupTitle(List<MapFacility> members) {
+    final cities = members.map((f) => f.city).toSet();
+    final where = cities.length == 1 && cities.first.isNotEmpty
+        ? 'in ${cities.first}'
+        : 'an dieser Stelle';
+    return '${members.length} Hilfestellen $where';
+  }
+
+  /// Liste aller Einträge eines Sammelmarkers. Liegen die Einträge nicht genau
+  /// übereinander, kann man auch hineinzoomen, bis sie sich trennen.
+  void _openGroup(List<MapFacility> members, String? selectedId) {
+    final bounds = members
+        .map((f) => Rect.fromCenter(center: f.mapPosition, width: 0, height: 0))
+        .reduce((a, b) => a.expandToInclude(b));
+    final canSeparate = bounds.longestSide > 0.05 &&
+        _transform.value.getMaxScaleOnAxis() < _maxScale;
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.6,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _groupTitle(members),
+                        style: Theme.of(sheetContext)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: yanaPurple,
+                            ),
+                      ),
+                    ),
+                    if (canSeparate)
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.pop(sheetContext);
+                          _animateTo(_fitMatrix(bounds.inflate(4)));
+                        },
+                        icon: const Icon(Icons.zoom_in),
+                        label: const Text('Hineinzoomen'),
+                      ),
+                  ],
+                ),
+              ),
+              if (members.any((f) => f.approximate))
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: Text(
+                    'Frauenhäuser werden zum Schutz der Bewohnerinnen nur '
+                    'mit ihrer Stadt angezeigt, nicht mit genauer Adresse.',
+                    style: TextStyle(fontSize: 13, color: Color(0xFF5E5A64)),
+                  ),
+                ),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  itemCount: members.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, i) {
+                    final f = members[i];
+                    final isSelected = f.id == selectedId;
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: isSelected ? yanaPurple : yanaLight,
+                        child: Icon(
+                          Icons.place_outlined,
+                          color: isSelected ? Colors.white : yanaPurple,
+                        ),
+                      ),
+                      title: Text(
+                        f.name,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(f.category),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        setState(() => _selectedId = f.id);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   // ---------------- Aktionen ----------------
 
   void _locate() {
@@ -365,11 +509,6 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
           _transform.value = _fitMatrix(_statePaths[_stateId]!.getBounds());
         }
 
-        // Ausgewählter Marker zuletzt, damit er oben liegt.
-        final ordered = [
-          ...visible.where((f) => f.id != selected?.id),
-          if (selected != null) selected,
-        ];
 
         return Stack(
           children: [
@@ -407,23 +546,41 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
               ),
             ),
 
-            // Marker (immer gleich groß, egal wie weit gezoomt ist)
+            // Marker (immer gleich groß, egal wie weit gezoomt ist).
+            // Marker, die auf dem Bildschirm übereinanderliegen, werden zu
+            // einem Sammelmarker mit Zahl zusammengefasst.
             Positioned.fill(
               child: AnimatedBuilder(
                 animation: _transform,
                 builder: (context, _) {
-                  final m = _transform.value;
+                  final groups = _groupMarkers(visible, _transform.value);
+                  // Gruppe mit der Auswahl zuletzt, damit sie oben liegt.
+                  bool hasSelected(_MarkerGroup g) =>
+                      g.members.any((f) => f.id == selected?.id);
+                  final ordered = [
+                    ...groups.where((g) => !hasSelected(g)),
+                    ...groups.where(hasSelected),
+                  ];
                   return Stack(
                     clipBehavior: Clip.hardEdge,
                     children: [
-                      for (final f in ordered)
-                        _MapMarker(
-                          facility: f,
-                          screenPosition:
-                              MatrixUtils.transformPoint(m, f.mapPosition),
-                          selected: f.id == selected?.id,
-                          onTap: () => setState(() => _selectedId = f.id),
-                        ),
+                      for (final g in ordered)
+                        if (g.members.length == 1)
+                          _MapMarker(
+                            facility: g.members.first,
+                            screenPosition: g.anchor,
+                            selected: hasSelected(g),
+                            onTap: () => setState(
+                                () => _selectedId = g.members.first.id),
+                          )
+                        else
+                          _ClusterMarker(
+                            count: g.members.length,
+                            screenPosition: g.anchor,
+                            selected: hasSelected(g),
+                            label: _groupTitle(g.members),
+                            onTap: () => _openGroup(g.members, selected?.id),
+                          ),
                     ],
                   );
                 },
@@ -505,6 +662,7 @@ class _MapColors {
   static const stateBorder = Color(0xFFCFCBD6);
   static const selectedFill = Color(0xFFFBF8FE);
   static const marker = Color(0xFF8E8A93);
+  static const cluster = Color(0xFF6F6A76);
   static const label = Color(0xFF8A8790);
 }
 
@@ -632,6 +790,95 @@ class _MapMarker extends StatelessWidget {
               Icons.location_on,
               size: iconSize,
               color: selected ? yanaPurple : _MapColors.marker,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MarkerGroup {
+  _MarkerGroup(this.anchor);
+
+  /// Bildschirmposition des Markers (Position des ersten Eintrags).
+  final Offset anchor;
+  final List<MapFacility> members = [];
+}
+
+/// Marker für mehrere Einträge an (fast) derselben Stelle, mit Anzahl.
+class _ClusterMarker extends StatelessWidget {
+  const _ClusterMarker({
+    required this.count,
+    required this.screenPosition,
+    required this.selected,
+    required this.label,
+    required this.onTap,
+  });
+
+  final int count;
+  final Offset screenPosition;
+  final bool selected;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconSize = selected ? 54.0 : 44.0;
+    return Positioned(
+      left: screenPosition.dx - iconSize / 2,
+      top: screenPosition.dy - iconSize * 0.92,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: '$label. Antippen für die Liste.',
+        child: Tooltip(
+          message: label,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: SizedBox(
+                width: iconSize,
+                height: iconSize,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(
+                      Icons.location_on,
+                      size: iconSize,
+                      color: selected ? yanaPurple : _MapColors.cluster,
+                    ),
+                    Positioned(
+                      right: -6,
+                      top: -4,
+                      child: Container(
+                        constraints:
+                            const BoxConstraints(minWidth: 22, minHeight: 22),
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: selected ? Colors.white : yanaPurple,
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(
+                            color: selected ? yanaPurple : Colors.white,
+                            width: 2,
+                          ),
+                        ),
+                        child: Text(
+                          '$count',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: selected ? yanaPurple : Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -821,7 +1068,9 @@ class _FacilityCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${facility.city} · ${facility.distance ?? '[ENTFERNUNG]'}',
+                  facility.approximate
+                      ? '${facility.city} · ungefährer Standort'
+                      : '${facility.city} · ${facility.distance ?? '[ENTFERNUNG]'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Color(0xFF5E5A64)),
