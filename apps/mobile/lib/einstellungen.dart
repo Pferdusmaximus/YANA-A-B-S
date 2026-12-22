@@ -17,6 +17,10 @@ class Einstellungen extends StatelessWidget {
     'Standortfreigabe',
     '/einstellungen/standortfreigabe',
   );
+  static const systemsprache = (
+    'Systemsprache',
+    '/einstellungen/systemsprache',
+  );
   static const darkmode = ('Darkmode', '/einstellungen/darkmode');
   static const ueberDieApp = ('Über die App', '/einstellungen/ueber-die-app');
 
@@ -24,6 +28,7 @@ class Einstellungen extends StatelessWidget {
     datenschutz,
     barrierefreiheit,
     standortfreigabe,
+    systemsprache,
     darkmode,
     ueberDieApp,
   ];
@@ -39,6 +44,9 @@ class Einstellungen extends StatelessWidget {
   void _standortfreigabe(BuildContext context) =>
       Navigator.pushNamed(context, standortfreigabe.$2);
 
+  void _systemsprache(BuildContext context) =>
+      Navigator.pushNamed(context, systemsprache.$2);
+
   void _darkmode(BuildContext context) =>
       Navigator.pushNamed(context, darkmode.$2);
 
@@ -51,6 +59,7 @@ class Einstellungen extends StatelessWidget {
       (datenschutz.$1, Icons.privacy_tip_outlined, _datenschutz),
       (barrierefreiheit.$1, Icons.accessibility_new, _barrierefreiheit),
       (standortfreigabe.$1, Icons.location_on_outlined, _standortfreigabe),
+      (systemsprache.$1, Icons.language_outlined, _systemsprache),
       (darkmode.$1, Icons.dark_mode_outlined, _darkmode),
       (ueberDieApp.$1, Icons.info_outline, _ueberDieApp),
     ];
@@ -97,7 +106,7 @@ class EinstellungFolgtScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title)),
-        body: const Center(child: Text('folgt')),
-      );
+    appBar: AppBar(title: Text(title)),
+    body: const Center(child: Text('folgt')),
+  );
 }
