@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'core/language/l10n.dart';
 import 'features/help/logic/help_filter.dart';
 import 'hilfestellen.dart';
 
@@ -9,13 +10,10 @@ class PsychischeHilfeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const HelpFacilityScreen(
-      title: 'Psychische Unterstützung',
+    return HelpFacilityScreen(
+      title: context.l10n.categoryMental,
       onlyCategory: HelpCategories.mentalHealth,
-      info: 'Hier findest du Anlaufstellen für psychische Belastungen, '
-          'Krisen und seelische Unterstützung. Beratungsstellen können '
-          'dir helfen, passende nächste Schritte zu finden.\n\n'
-          'Bei akuter Gefahr ruf bitte den Notruf 112.',
+      info: context.l10n.screenInfoMental,
     );
   }
 }

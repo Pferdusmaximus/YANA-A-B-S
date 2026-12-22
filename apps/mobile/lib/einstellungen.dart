@@ -1,28 +1,20 @@
 import 'package:flutter/material.dart';
 
 import 'app/app_theme.dart';
+import 'core/language/l10n.dart';
 
 /// Inhalt der Einstellungsseite: Liste der Einstellungs-Buttons.
 /// Die Funktionen der einzelnen Buttons werden hier umgesetzt.
 class Einstellungen extends StatelessWidget {
   const Einstellungen({super.key});
 
-  // (Titel, Pfad) – öffentlich, damit hilfe_app.dart die Routen registrieren kann.
-  static const datenschutz = ('Datenschutz', '/einstellungen/datenschutz');
-  static const barrierefreiheit = (
-    'Barrierefreiheit',
-    '/einstellungen/barrierefreiheit',
-  );
-  static const standortfreigabe = (
-    'Standortfreigabe',
-    '/einstellungen/standortfreigabe',
-  );
-  static const systemsprache = (
-    'Systemsprache',
-    '/einstellungen/systemsprache',
-  );
-  static const darkmode = ('Darkmode', '/einstellungen/darkmode');
-  static const ueberDieApp = ('Über die App', '/einstellungen/ueber-die-app');
+  // Pfade – öffentlich, damit hilfe_app.dart die Routen registrieren kann.
+  static const datenschutz = '/einstellungen/datenschutz';
+  static const barrierefreiheit = '/einstellungen/barrierefreiheit';
+  static const standortfreigabe = '/einstellungen/standortfreigabe';
+  static const systemsprache = '/einstellungen/systemsprache';
+  static const darkmode = '/einstellungen/darkmode';
+  static const ueberDieApp = '/einstellungen/ueber-die-app';
 
   static const alle = [
     datenschutz,
@@ -33,41 +25,33 @@ class Einstellungen extends StatelessWidget {
     ueberDieApp,
   ];
 
-  // ---- Button-Funktionen ----
+  /// Übersetzter Titel einer Einstellung.
+  static String titel(AppLocalizations l, String path) => switch (path) {
+    datenschutz => l.settingPrivacy,
+    barrierefreiheit => l.settingAccessibility,
+    standortfreigabe => l.settingLocation,
+    systemsprache => l.settingLanguage,
+    darkmode => l.settingDarkmode,
+    ueberDieApp => l.settingAbout,
+    _ => path,
+  };
 
-  void _datenschutz(BuildContext context) =>
-      Navigator.pushNamed(context, datenschutz.$2);
-
-  void _barrierefreiheit(BuildContext context) =>
-      Navigator.pushNamed(context, barrierefreiheit.$2);
-
-  void _standortfreigabe(BuildContext context) =>
-      Navigator.pushNamed(context, standortfreigabe.$2);
-
-  void _systemsprache(BuildContext context) =>
-      Navigator.pushNamed(context, systemsprache.$2);
-
-  void _darkmode(BuildContext context) =>
-      Navigator.pushNamed(context, darkmode.$2);
-
-  void _ueberDieApp(BuildContext context) =>
-      Navigator.pushNamed(context, ueberDieApp.$2);
+  static const _icons = {
+    datenschutz: Icons.privacy_tip_outlined,
+    barrierefreiheit: Icons.accessibility_new,
+    standortfreigabe: Icons.location_on_outlined,
+    systemsprache: Icons.language_outlined,
+    darkmode: Icons.dark_mode_outlined,
+    ueberDieApp: Icons.info_outline,
+  };
 
   @override
   Widget build(BuildContext context) {
-    final entries = <(String, IconData, void Function(BuildContext))>[
-      (datenschutz.$1, Icons.privacy_tip_outlined, _datenschutz),
-      (barrierefreiheit.$1, Icons.accessibility_new, _barrierefreiheit),
-      (standortfreigabe.$1, Icons.location_on_outlined, _standortfreigabe),
-      (systemsprache.$1, Icons.language_outlined, _systemsprache),
-      (darkmode.$1, Icons.dark_mode_outlined, _darkmode),
-      (ueberDieApp.$1, Icons.info_outline, _ueberDieApp),
-    ];
-
+    final l = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        for (final entry in entries)
+        for (final path in alle)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Material(
@@ -75,7 +59,7 @@ class Einstellungen extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
               child: InkWell(
                 borderRadius: BorderRadius.circular(6),
-                onTap: () => entry.$3(context),
+                onTap: () => Navigator.pushNamed(context, path),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -83,9 +67,9 @@ class Einstellungen extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(entry.$2, color: yanaPurple),
+                      Icon(_icons[path], color: yanaPurple),
                       const SizedBox(width: 12),
-                      Expanded(child: Text(entry.$1)),
+                      Expanded(child: Text(titel(l, path))),
                       const Icon(Icons.chevron_right),
                     ],
                   ),
@@ -107,6 +91,6 @@ class EinstellungFolgtScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(title)),
-    body: const Center(child: Text('folgt')),
+    body: Center(child: Text(context.l10n.comingSoon)),
   );
 }

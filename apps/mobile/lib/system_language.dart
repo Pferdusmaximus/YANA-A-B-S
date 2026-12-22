@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app/app_theme.dart';
 import 'core/language/app_language.dart';
+import 'core/language/l10n.dart';
 
 class SystemLanguageScreen extends StatefulWidget {
   const SystemLanguageScreen({super.key});
@@ -44,30 +45,33 @@ class _SystemLanguageScreenState extends State<SystemLanguageScreen> {
 
     if (!mounted) return;
     setState(() => _isSaving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Sprache gespeichert')),
-    );
+    // Meldung direkt in der neuen Sprache (der Kontext kennt evtl. noch die alte).
+    final saved = lookupAppLocalizations(_selectedLocale).languageSaved;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(saved)));
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
       backgroundColor: yanaBg,
       appBar: AppBar(
         backgroundColor: yanaBg,
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
-        title: const Text(
-          'Systemsprache',
-          style: TextStyle(fontWeight: FontWeight.w600),
+        title: Text(
+          l.settingLanguage,
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            'Wähle die Sprache für YANA.',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          Text(
+            l.languageChoose,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
           RadioGroup<Locale>(
@@ -122,7 +126,7 @@ class _SystemLanguageScreenState extends State<SystemLanguageScreen> {
                       ),
                     )
                   : const Icon(Icons.save_outlined),
-              label: Text(_isSaving ? 'Speichert...' : 'Sprache speichern'),
+              label: Text(_isSaving ? l.languageSaving : l.languageSave),
             ),
           ),
         ],

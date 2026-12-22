@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_theme.dart';
+import '../../core/language/l10n.dart';
 
 /// Aufklappbare Karte „Allgemeine Informationen“ oben in einer Listenansicht.
 class GeneralInfoDropdown extends StatelessWidget {
@@ -22,9 +23,9 @@ class GeneralInfoDropdown extends StatelessWidget {
           child: SingleChildScrollView(
             child: ExpansionTile(
               leading: const Icon(Icons.info_outline, color: kPrimary),
-              title: const Text(
-                'Allgemeine Informationen',
-                style: TextStyle(fontWeight: FontWeight.w600),
+              title: Text(
+                context.l10n.generalInfo,
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               shape: const Border(),
               collapsedShape: const Border(),

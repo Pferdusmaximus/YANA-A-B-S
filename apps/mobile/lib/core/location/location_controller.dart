@@ -2,6 +2,21 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../language/l10n.dart';
+
+/// Gründe, warum kein Standort vorliegt. Der Anzeigetext kommt aus den
+/// Übersetzungen, siehe [locationProblemText].
+enum LocationProblem { serviceDisabled, blocked, denied, unavailable }
+
+/// Anzeigetext für ein [LocationProblem] in der gewählten Sprache.
+String locationProblemText(AppLocalizations l, LocationProblem problem) =>
+    switch (problem) {
+      LocationProblem.serviceDisabled => l.locationProblemServiceDisabled,
+      LocationProblem.blocked => l.locationProblemBlocked,
+      LocationProblem.denied => l.locationProblemDenied,
+      LocationProblem.unavailable => l.locationProblemUnavailable,
+    };
+
 /// Zentrale Standortverwaltung der App (Karte + Einstellungen).
 ///
 /// Datenschutz:
@@ -19,7 +34,7 @@ class LocationController extends ChangeNotifier {
   bool? _consent; // null = noch nie gefragt
   Position? _position;
   bool _busy = false;
-  String? _problem;
+  LocationProblem? _problem;
   bool _blockedInSystem = false;
 
   /// Wurde die Nutzerin schon gefragt?
@@ -34,7 +49,7 @@ class LocationController extends ChangeNotifier {
   bool get busy => _busy;
 
   /// Grund, warum kein Standort vorliegt (für die Anzeige).
-  String? get problem => _problem;
+  LocationProblem? get problem => _problem;
 
   /// true, wenn der Zugriff nur noch über die Geräteeinstellungen
   /// wieder erlaubt werden kann.
@@ -91,7 +106,7 @@ class LocationController extends ChangeNotifier {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
         _position = null;
-        _problem = 'Die Ortungsdienste deines Geräts sind ausgeschaltet.';
+        _problem = LocationProblem.serviceDisabled;
         return false;
       }
 
@@ -107,8 +122,8 @@ class LocationController extends ChangeNotifier {
         await _saveConsent(false);
         _position = null;
         _problem = _blockedInSystem
-            ? 'Der Standortzugriff ist in den Geräteeinstellungen blockiert.'
-            : 'Der Standortzugriff wurde abgelehnt.';
+            ? LocationProblem.blocked
+            : LocationProblem.denied;
         return false;
       }
 
@@ -121,7 +136,7 @@ class LocationController extends ChangeNotifier {
       return true;
     } catch (_) {
       _position = null;
-      _problem = 'Dein Standort konnte gerade nicht ermittelt werden.';
+      _problem = LocationProblem.unavailable;
       return false;
     } finally {
       _busy = false;
@@ -142,7 +157,7 @@ class LocationController extends ChangeNotifier {
 }
 
 /// „etwa 2 km entfernt“ – bewusst gerundet.
-String formatDistance(double meters) {
-  if (meters < 1000) return 'weniger als 1 km entfernt';
-  return 'etwa ${(meters / 1000).round()} km entfernt';
+String formatDistance(AppLocalizations l, double meters) {
+  if (meters < 1000) return l.distanceLessThan1km;
+  return l.distanceAboutKm((meters / 1000).round());
 }

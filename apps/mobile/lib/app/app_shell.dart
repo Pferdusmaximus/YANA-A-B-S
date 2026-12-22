@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/language/l10n.dart';
 import '../features/chatbot/chatbot.dart';
 import '../features/map/map.dart';
 import '../homeansicht.dart';
@@ -62,7 +63,7 @@ class _TopBar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconButton(
-            tooltip: 'Menü',
+            tooltip: context.l10n.menu,
             icon: const Icon(Icons.format_list_bulleted, size: 28),
             color: yanaPurple,
             onPressed: onMenu,
@@ -111,11 +112,19 @@ class _BottomBar extends StatelessWidget {
           children: [
             navButton(
               itemIndex: 0,
-              tooltip: 'Kartenansicht',
+              tooltip: context.l10n.navMap,
               icon: Icons.explore_outlined,
             ),
-            navButton(itemIndex: 1, tooltip: 'Home', icon: Icons.home),
-            navButton(itemIndex: 2, tooltip: 'Hilfs-Bot', icon: Icons.help),
+            navButton(
+              itemIndex: 1,
+              tooltip: context.l10n.navHome,
+              icon: Icons.home,
+            ),
+            navButton(
+              itemIndex: 2,
+              tooltip: context.l10n.navHelpBot,
+              icon: Icons.help,
+            ),
           ],
         ),
       ),

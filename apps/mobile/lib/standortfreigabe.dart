@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app/app_theme.dart';
+import 'core/language/l10n.dart';
 import 'core/location/location_controller.dart';
 import 'features/map/map.dart' show stateIdAt, stateName;
 
@@ -46,20 +47,20 @@ class _StandortfreigabeScreenState extends State<StandortfreigabeScreen> {
     // kurz erklären, warum, und den Weg in die Geräteeinstellungen anbieten.
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(_location.problem!),
+        content: Text(locationProblemText(context.l10n, _location.problem!)),
         action: SnackBarAction(
-          label: 'Einstellungen',
+          label: context.l10n.settings,
           onPressed: _location.openSystemSettings,
         ),
       ),
     );
   }
 
-  ({IconData icon, String title, String? text}) _status() {
+  ({IconData icon, String title, String? text}) _status(AppLocalizations l) {
     if (_location.busy) {
       return (
         icon: Icons.hourglass_top,
-        title: 'Standort wird ermittelt …',
+        title: l.locationDetermining,
         text: null,
       );
     }
@@ -68,29 +69,31 @@ class _StandortfreigabeScreenState extends State<StandortfreigabeScreen> {
       final id = stateIdAt(pos.latitude, pos.longitude);
       return (
         icon: Icons.check_circle_outline,
-        title: 'Standort wird verwendet',
+        title: l.locationInUse,
         text: id == null
-            ? 'Dein Standort liegt außerhalb Deutschlands.'
-            : 'Die Karte startet in ${stateName(id)}.',
+            ? l.locationOutsideGermany
+            : l.locationMapStartsIn(stateName(id)),
       );
     }
-    if (_location.problem != null) {
+    final problem = _location.problem;
+    if (problem != null) {
       return (
         icon: Icons.error_outline,
-        title: 'Kein Standort',
-        text: _location.problem,
+        title: l.locationNone,
+        text: locationProblemText(l, problem),
       );
     }
     return (
       icon: Icons.location_off_outlined,
-      title: 'Standort wird nicht verwendet',
-      text: 'Die Karte zeigt ganz Deutschland ohne Entfernungsangaben.',
+      title: l.locationNotUsed,
+      text: l.locationNotUsedText,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final status = _status();
+    final l = context.l10n;
+    final status = _status(l);
 
     return Scaffold(
       backgroundColor: yanaBg,
@@ -98,9 +101,9 @@ class _StandortfreigabeScreenState extends State<StandortfreigabeScreen> {
         backgroundColor: yanaBg,
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
-        title: const Text(
-          'Standortfreigabe',
-          style: TextStyle(fontWeight: FontWeight.w600),
+        title: Text(
+          l.settingLocation,
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
       body: ListView(
@@ -110,14 +113,11 @@ class _StandortfreigabeScreenState extends State<StandortfreigabeScreen> {
             child: SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               activeThumbColor: yanaPurple,
-              title: const Text(
-                'Standort verwenden',
-                style: TextStyle(fontWeight: FontWeight.w600),
+              title: Text(
+                l.locationUse,
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-              subtitle: const Text(
-                'Für dein Bundesland auf der Karte und die Entfernung '
-                'zu Hilfestellen.',
-              ),
+              subtitle: Text(l.locationUseSubtitle),
               value: _location.enabled,
               onChanged: _location.busy ? null : _toggle,
             ),
@@ -133,7 +133,7 @@ class _StandortfreigabeScreenState extends State<StandortfreigabeScreen> {
               subtitle: status.text == null ? null : Text(status.text!),
               trailing: _location.enabled && !_location.busy
                   ? IconButton(
-                      tooltip: 'Standort aktualisieren',
+                      tooltip: l.locationRefresh,
                       icon: const Icon(Icons.refresh, color: yanaPurple),
                       onPressed: _location.refresh,
                     )
@@ -141,19 +141,14 @@ class _StandortfreigabeScreenState extends State<StandortfreigabeScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          const _InfoText(
-            title: 'Was passiert mit meinem Standort?',
-            text: 'Dein Standort wird nur auf deinem Gerät verwendet. YANA '
-                'speichert ihn nicht und sendet ihn nicht an unseren Server. '
-                'Gespeichert wird nur, ob du die Standortfreigabe '
-                'eingeschaltet hast.',
+          _InfoText(
+            title: l.locationWhatHappensTitle,
+            text: l.locationWhatHappensText,
           ),
           const SizedBox(height: 16),
-          const _InfoText(
-            title: 'Frauenhäuser',
-            text: 'Frauenhäuser werden zum Schutz der Bewohnerinnen nur mit '
-                'ihrer Stadt angezeigt. Deshalb gibt es bei ihnen keine '
-                'Entfernungsangabe.',
+          _InfoText(
+            title: l.categoryShelters,
+            text: l.locationSheltersText,
           ),
           const SizedBox(height: 24),
           OutlinedButton.icon(
@@ -167,14 +162,13 @@ class _StandortfreigabeScreenState extends State<StandortfreigabeScreen> {
             ),
             onPressed: _location.openSystemSettings,
             icon: const Icon(Icons.settings_outlined),
-            label: const Text('Berechtigung in den Geräteeinstellungen'),
+            label: Text(l.locationSystemPermission),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Dort kannst du den Standortzugriff für YANA ganz entziehen oder '
-            'wieder erlauben, falls du ihn früher abgelehnt hast.',
+          Text(
+            l.locationSystemPermissionHint,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: Color(0xFF5E5A64)),
+            style: const TextStyle(fontSize: 13, color: Color(0xFF5E5A64)),
           ),
         ],
       ),

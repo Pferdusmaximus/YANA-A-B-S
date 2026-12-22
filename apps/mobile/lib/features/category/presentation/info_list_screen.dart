@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/language/l10n.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/phone_launcher.dart';
 import '../../../shared/widgets/error_view.dart';
@@ -68,7 +69,7 @@ class _InfoListScreenState extends State<InfoListScreen> {
         }
         final items = snapshot.data ?? [];
         if (items.isEmpty) {
-          return const Center(child: Text('Keine Einträge vorhanden.'));
+          return Center(child: Text(context.l10n.noEntries));
         }
         return ListView.separated(
           padding: const EdgeInsets.all(16),
@@ -83,7 +84,7 @@ class _InfoListScreenState extends State<InfoListScreen> {
                 subtitle: Text('${item['beschreibung'] ?? ''}'),
                 trailing: (phone != null && phone.isNotEmpty)
                     ? IconButton(
-                        tooltip: 'Anrufen',
+                        tooltip: context.l10n.call,
                         icon: const Icon(Icons.call),
                         onPressed: () => callNumber(phone),
                       )

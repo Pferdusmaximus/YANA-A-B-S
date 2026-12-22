@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
 import 'app/app_theme.dart';
+import 'core/language/l10n.dart';
 import 'core/utils/phone_launcher.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
 
   // Quick Calls: (Beschriftung, Telefonnummer)
-  static const _quickCalls = <(String, String)>[
-    ('Hilfetelefon Gewalt gegen Frauen', '116016'),
-    ('Hilfetelefon Sexueller Missbrauch', '08002255530'),
-    ('Männerhilfetelefon', '08001239900'),
+  static List<(String, String)> _quickCalls(AppLocalizations l) => [
+    (l.quickCallViolenceAgainstWomen, '116016'),
+    (l.quickCallSexualAbuse, '08002255530'),
+    (l.quickCallMen, '08001239900'),
   ];
 
   @override
@@ -36,11 +37,11 @@ class HomeView extends StatelessWidget {
                   ),
                 ),
                 onPressed: () => _showEmergencyDialog(context),
-                child: const Text('Notfall'),
+                child: Text(context.l10n.emergency),
               ),
             ),
             const SizedBox(height: 50),
-            for (final (label, number) in _quickCalls) ...[
+            for (final (label, number) in _quickCalls(context.l10n)) ...[
               _WideButton(
                 label: label,
                 onPressed: () => callNumber(number),
@@ -57,20 +58,20 @@ class HomeView extends StatelessWidget {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Notfall'),
-        content: const Text('Welchen Notruf möchtest du wählen?'),
+        title: Text(context.l10n.emergency),
+        content: Text(context.l10n.emergencyQuestion),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Abbrechen'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () => callNumber('110'),
-            child: const Text('Polizei 110'),
+            child: Text(context.l10n.police110),
           ),
           FilledButton(
             onPressed: () => callNumber('112'),
-            child: const Text('Notarzt 112'),
+            child: Text(context.l10n.ambulance112),
           ),
         ],
       ),

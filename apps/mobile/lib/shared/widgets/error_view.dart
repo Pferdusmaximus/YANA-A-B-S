@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_theme.dart';
+import '../../core/language/l10n.dart';
 
 class ErrorView extends StatelessWidget {
   const ErrorView({super.key, required this.onRetry});
@@ -13,12 +14,12 @@ class ErrorView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('Daten konnten nicht geladen werden.'),
+          Text(context.l10n.loadError),
           const SizedBox(height: 12),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: yanaPurple),
             onPressed: onRetry,
-            child: const Text('Erneut versuchen'),
+            child: Text(context.l10n.retry),
           ),
         ],
       ),

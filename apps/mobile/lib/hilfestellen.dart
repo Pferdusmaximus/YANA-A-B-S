@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'app/app_theme.dart';
+import 'core/language/l10n.dart';
 import 'core/utils/phone_launcher.dart';
 import 'features/help/data/help_model.dart';
 import 'features/help/data/help_repository.dart';
@@ -14,12 +15,13 @@ import 'shared/widgets/general_info_dropdown.dart';
 class HelpFacilityScreen extends StatefulWidget {
   const HelpFacilityScreen({
     super.key,
-    this.title = 'Hilfestellen',
+    this.title,
     this.info,
     this.onlyCategory,
   });
 
-  final String title;
+  /// null = Standardtitel „Hilfestellen“ in der gewählten Sprache.
+  final String? title;
   final String? info;
   final String? onlyCategory;
 
@@ -103,37 +105,37 @@ class _HelpFacilityScreenState extends State<HelpFacilityScreen> {
                     ),
                 if (phone != null && phone.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  Text('Telefon: $phone'),
+                  Text(context.l10n.phoneLabel(phone)),
                   const SizedBox(height: 8),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(backgroundColor: yanaPurple),
                     onPressed: () => callNumber(phone),
                     icon: const Icon(Icons.call),
-                    label: const Text('Anrufen'),
+                    label: Text(context.l10n.call),
                   ),
                 ],
                 if (email != null && email.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  Text('E-Mail: $email'),
+                  Text(context.l10n.emailLabel(email)),
                   TextButton.icon(
                     onPressed: () => launchUrl(Uri(
                       scheme: 'mailto',
                       path: email,
                     )),
                     icon: const Icon(Icons.email_outlined),
-                    label: const Text('E-Mail schreiben'),
+                    label: Text(context.l10n.writeEmail),
                   ),
                 ],
                 if (website != null) ...[
                   const SizedBox(height: 12),
-                  Text('Website: ${facility.website}'),
+                  Text(context.l10n.websiteLabel(facility.website!)),
                   TextButton.icon(
                     onPressed: () => launchUrl(
                       website,
                       mode: LaunchMode.externalApplication,
                     ),
                     icon: const Icon(Icons.open_in_new),
-                    label: const Text('Website öffnen'),
+                    label: Text(context.l10n.openWebsite),
                   ),
                 ],
               ],
@@ -153,7 +155,7 @@ class _HelpFacilityScreenState extends State<HelpFacilityScreen> {
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
         title: Text(
-          widget.title,
+          widget.title ?? context.l10n.helpFacilities,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
@@ -173,7 +175,7 @@ class _HelpFacilityScreenState extends State<HelpFacilityScreen> {
 
                 final all = snapshot.data ?? [];
                 if (all.isEmpty) {
-                  return const Center(child: Text('Keine Einträge vorhanden.'));
+                  return Center(child: Text(context.l10n.noEntries));
                 }
 
                 final filtered = filterHelpFacilities(
@@ -189,7 +191,7 @@ class _HelpFacilityScreenState extends State<HelpFacilityScreen> {
                       child: TextField(
                         onChanged: (value) => setState(() => _query = value),
                         decoration: InputDecoration(
-                          hintText: 'Suche nach Name, Ort oder Thema …',
+                          hintText: context.l10n.searchHint,
                           prefixIcon: const Icon(Icons.search),
                           filled: true,
                           fillColor: Colors.white,
@@ -207,11 +209,11 @@ class _HelpFacilityScreenState extends State<HelpFacilityScreen> {
                     ),
                     Expanded(
                       child: filtered.isEmpty
-                          ? const Center(
+                          ? Center(
                               child: Padding(
-                                padding: EdgeInsets.all(32),
+                                padding: const EdgeInsets.all(32),
                                 child: Text(
-                                  'Keine passende Hilfestelle gefunden.',
+                                  context.l10n.noMatchingFacility,
                                   textAlign: TextAlign.center,
                                 ),
                               ),
@@ -247,7 +249,7 @@ class _HelpFacilityScreenState extends State<HelpFacilityScreen> {
                                   isThreeLine: lines.length > 1,
                                   trailing: phone != null && phone.isNotEmpty
                                       ? IconButton(
-                                          tooltip: 'Anrufen',
+                                          tooltip: context.l10n.call,
                                           icon: const Icon(
                                             Icons.call,
                                             color: yanaPurple,

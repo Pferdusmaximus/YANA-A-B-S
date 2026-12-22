@@ -8,12 +8,17 @@ class AppLanguageOption {
   final String nativeName;
 }
 
+/// Hält die gewählte App-Sprache und speichert sie auf dem Gerät.
+///
+/// Ändert sich die Sprache, baut sich die ganze App (MaterialApp in
+/// hilfe_app.dart) mit der neuen Sprache neu auf.
 class AppLanguageController extends ChangeNotifier {
   AppLanguageController._();
 
   static final instance = AppLanguageController._();
   static const _preferenceKey = 'yana_language';
 
+  /// Für jede Sprache hier muss es eine Datei lib/l10n/app_<code>.arb geben.
   static const options = [
     AppLanguageOption(locale: Locale('de'), nativeName: 'Deutsch'),
     AppLanguageOption(locale: Locale('en'), nativeName: 'English'),
@@ -26,32 +31,42 @@ class AppLanguageController extends ChangeNotifier {
 
   Locale get locale => _locale;
 
-  Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final code = prefs.getString(_preferenceKey);
-    if (code == null) {
-      final systemCode =
-          WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-      final systemOption = options.where(
-        (item) => item.locale.languageCode == systemCode,
-      );
-      if (systemOption.isNotEmpty) _locale = systemOption.first.locale;
-      return;
+  Locale? _find(String? code) {
+    for (final option in options) {
+      if (option.locale.languageCode == code) return option.locale;
     }
-    final option = options.where((item) => item.locale.languageCode == code);
-    if (option.isEmpty) return;
-    _locale = option.first.locale;
+    return null;
   }
 
-  Future<void> setLocale(Locale locale) async {
-    final exists = options.any(
-      (item) => item.locale.languageCode == locale.languageCode,
-    );
-    if (!exists) return;
+  /// Gespeicherte Sprache laden, sonst die Gerätesprache (falls unterstützt),
+  /// sonst Deutsch. Darf die App nie am Starten hindern.
+  Future<void> load() async {
+    String? saved;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      saved = prefs.getString(_preferenceKey);
+    } catch (e) {
+      debugPrint('Sprache konnte nicht geladen werden: $e');
+    }
+    final systemCode =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    _locale = _find(saved) ?? _find(systemCode) ?? const Locale('de');
+  }
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_preferenceKey, locale.languageCode);
-    _locale = locale;
+  /// Sprache sofort umstellen und anschließend dauerhaft speichern.
+  Future<void> setLocale(Locale locale) async {
+    final match = _find(locale.languageCode);
+    if (match == null) return;
+
+    _locale = match;
     notifyListeners();
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_preferenceKey, match.languageCode);
+    } catch (e) {
+      // Sprache gilt dann nur bis zum Neustart der App.
+      debugPrint('Sprache konnte nicht gespeichert werden: $e');
+    }
   }
 }

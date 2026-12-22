@@ -1,0 +1,9 @@
+# Konfiguration für die Übersetzungen (flutter gen-l10n).
+# Die Texte stehen in lib/l10n/app_<sprache>.arb, Deutsch ist die Vorlage.
+# Nach dem Ändern einer .arb-Datei: `flutter gen-l10n` (passiert auch bei `flutter run`).
+arb-dir: lib/l10n
+template-arb-file: app_de.arb
+output-dir: lib/l10n
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../app/app_theme.dart';
+import '../../core/language/l10n.dart';
 import '../../core/location/location_controller.dart';
 
 part 'germany_states.dart';
@@ -28,6 +29,8 @@ part 'germany_states.dart';
 // ---------------------------------------------------------------------------
 
 /// Kategorien des Auswahlfelds oben (identisch zum Startmenü).
+/// Das sind interne Schlüssel (passend zu [MapFacility.category]) – angezeigt
+/// wird immer [mapCategoryLabel] in der gewählten Sprache.
 const List<String> kMapCategories = [
   'Alle Hilfestellen',
   'Hilfetelefon',
@@ -35,6 +38,17 @@ const List<String> kMapCategories = [
   'Psychische Unterstützung',
   'Rechtliche Hilfe',
 ];
+
+/// Übersetzter Anzeigename einer Kategorie aus [kMapCategories].
+String mapCategoryLabel(AppLocalizations l, String category) =>
+    switch (category) {
+      'Alle Hilfestellen' => l.categoryAll,
+      'Hilfetelefon' => l.categoryHotline,
+      'Frauenhäuser' => l.categoryShelters,
+      'Psychische Unterstützung' => l.categoryMental,
+      'Rechtliche Hilfe' => l.categoryLegal,
+      _ => category,
+    };
 
 /// Rechnet Breiten-/Längengrad in Koordinaten der Kartenzeichnung um.
 Offset geoToMap(double lat, double lng) => Offset(
@@ -391,10 +405,10 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
 
   String _groupTitle(List<MapFacility> members) {
     final cities = members.map((f) => f.city).toSet();
-    final where = cities.length == 1 && cities.first.isNotEmpty
-        ? 'in ${cities.first}'
-        : 'an dieser Stelle';
-    return '${members.length} Hilfestellen $where';
+    final l = context.l10n;
+    return cities.length == 1 && cities.first.isNotEmpty
+        ? l.mapGroupTitleIn(members.length, cities.first)
+        : l.mapGroupTitleHere(members.length);
   }
 
   /// Liste aller Einträge eines Sammelmarkers. Liegen die Einträge nicht genau
@@ -444,18 +458,20 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                           _animateTo(_fitMatrix(bounds.inflate(4)));
                         },
                         icon: const Icon(Icons.zoom_in),
-                        label: const Text('Hineinzoomen'),
+                        label: Text(context.l10n.mapZoomIn),
                       ),
                   ],
                 ),
               ),
               if (members.any((f) => f.approximate))
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
                   child: Text(
-                    'Frauenhäuser werden zum Schutz der Bewohnerinnen nur '
-                    'mit ihrer Stadt angezeigt, nicht mit genauer Adresse.',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF5E5A64)),
+                    context.l10n.mapSheltersApproxHint,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF5E5A64),
+                    ),
                   ),
                 ),
               Flexible(
@@ -479,7 +495,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                         f.name,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      subtitle: Text(f.category),
+                      subtitle: Text(mapCategoryLabel(context.l10n, f.category)),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
                         Navigator.pop(sheetContext);
@@ -518,24 +534,17 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
       barrierDismissible: false,
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.location_on_outlined, color: yanaPurple),
-        title: const Text('Standort verwenden?'),
-        content: const Text(
-          'YANA kann deinen Standort nutzen, um dir dein Bundesland und die '
-          'ungefähre Entfernung zu Hilfestellen anzuzeigen.\n\n'
-          'Dein Standort wird von YANA nicht gespeichert und nicht an unseren '
-          'Server gesendet.\n\n'
-          'Du kannst das jederzeit in den Einstellungen unter '
-          '„Standortfreigabe“ ändern.',
-        ),
+        title: Text(context.l10n.mapAskLocationTitle),
+        content: Text(context.l10n.mapAskLocationText),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Nicht erlauben'),
+            child: Text(context.l10n.mapDontAllow),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: yanaPurple),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Erlauben'),
+            child: Text(context.l10n.mapAllow),
           ),
         ],
       ),
@@ -585,10 +594,10 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
     if (problem != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(problem),
+          content: Text(locationProblemText(context.l10n, problem)),
           action: _location.blockedInSystem
               ? SnackBarAction(
-                  label: 'Einstellungen',
+                  label: context.l10n.settings,
                   onPressed: _location.openSystemSettings,
                 )
               : null,
@@ -601,7 +610,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
     if (f.approximate) return null; // nur Stadt bekannt -> keine Entfernung
     if (f.distance != null) return f.distance;
     final meters = _location.distanceTo(f.lat, f.lng);
-    return meters == null ? null : formatDistance(meters);
+    return meters == null ? null : formatDistance(context.l10n, meters);
   }
 
   void _openDetails(MapFacility facility) {
@@ -629,10 +638,10 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                     ),
               ),
               const SizedBox(height: 8),
-              Text(facility.category),
+              Text(mapCategoryLabel(context.l10n, facility.category)),
               Text(facility.city),
               const SizedBox(height: 12),
-              const Text('Weitere Details folgen mit der Datenanbindung.'),
+              Text(context.l10n.mapMoreDetailsLater),
             ],
           ),
         ),
@@ -646,8 +655,10 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final visible = _visible;
     final selected = _selectedOf(visible);
+    final l = context.l10n;
     final regionName =
-        _stateId == null ? 'Deutschland' : _stateById(_stateId!).name;
+        _stateId == null ? l.germany : _stateById(_stateId!).name;
+    final categoryLabel = mapCategoryLabel(l, _category);
     final position = _location.position;
 
     return LayoutBuilder(
@@ -754,7 +765,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
               left: 16,
               right: 16,
               child: _CategorySelector(
-                label: '$_category in $regionName',
+                label: l.mapCategoryIn(categoryLabel, regionName),
                 current: _category,
                 onSelected: (value) => setState(() {
                   _category = value;
@@ -776,7 +787,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                   const SizedBox(height: 14),
                   _RoundIconButton(
                     icon: Icons.zoom_out_map,
-                    tooltip: 'Ganz Deutschland anzeigen',
+                    tooltip: l.mapShowAllGermany,
                     onPressed: () => _selectState(null),
                   ),
                   const SizedBox(height: 10),
@@ -786,7 +797,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                         : (position != null
                             ? Icons.my_location
                             : Icons.location_searching),
-                    tooltip: 'Mein Standort',
+                    tooltip: l.mapMyLocation,
                     onPressed: _location.busy ? null : _locate,
                   ),
                 ],
@@ -802,9 +813,8 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                   ? _InfoCard(
                       child: Text(
                         _stateId == null
-                            ? 'Tippe auf ein Bundesland, um Hilfestellen '
-                                'zu sehen.'
-                            : 'Keine Einträge für „$_category“ in $regionName.',
+                            ? l.mapTapState
+                            : l.mapNoEntries(categoryLabel, regionName),
                         textAlign: TextAlign.center,
                       ),
                     )
@@ -982,7 +992,7 @@ class _UserDot extends StatelessWidget {
       top: screenPosition.dy - _size / 2,
       child: IgnorePointer(
         child: Semantics(
-          label: 'Dein Standort',
+          label: context.l10n.mapYourLocation,
           child: Container(
             width: _size,
             height: _size,
@@ -1043,7 +1053,7 @@ class _ClusterMarker extends StatelessWidget {
       child: Semantics(
         button: true,
         selected: selected,
-        label: '$label. Antippen für die Liste.',
+        label: context.l10n.mapTapForList(label),
         child: Tooltip(
           message: label,
           child: MouseRegion(
@@ -1126,14 +1136,18 @@ class _CategorySelector extends StatelessWidget {
         boxShadow: _cardShadow,
       ),
       child: PopupMenuButton<String>(
-        tooltip: 'Kategorie wählen',
+        tooltip: context.l10n.mapChooseCategory,
         onSelected: onSelected,
         color: Colors.white,
         position: PopupMenuPosition.under,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         itemBuilder: (_) => [
           for (final c in kMapCategories)
-            CheckedPopupMenuItem(value: c, checked: c == current, child: Text(c)),
+            CheckedPopupMenuItem(
+              value: c,
+              checked: c == current,
+              child: Text(mapCategoryLabel(context.l10n, c)),
+            ),
         ],
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1179,13 +1193,13 @@ class _ZoomControls extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            tooltip: 'Vergrößern',
+            tooltip: context.l10n.mapEnlarge,
             icon: const Icon(Icons.add),
             onPressed: onZoomIn,
           ),
           const SizedBox(width: 30, child: Divider(height: 1)),
           IconButton(
-            tooltip: 'Verkleinern',
+            tooltip: context.l10n.mapShrink,
             icon: const Icon(Icons.remove),
             onPressed: onZoomOut,
           ),
@@ -1289,7 +1303,7 @@ class _FacilityCard extends StatelessWidget {
                 Text(
                   [
                     facility.city,
-                    if (facility.approximate) 'ungefährer Standort',
+                    if (facility.approximate) context.l10n.mapApproximateLocation,
                     if (distanceText != null) distanceText!,
                   ].where((t) => t.isNotEmpty).join(' · '),
                   maxLines: 1,
@@ -1309,9 +1323,9 @@ class _FacilityCard extends StatelessWidget {
               ),
             ),
             onPressed: onDetails,
-            child: const Text(
-              'Details',
-              style: TextStyle(fontWeight: FontWeight.w700),
+            child: Text(
+              context.l10n.details,
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
         ],
